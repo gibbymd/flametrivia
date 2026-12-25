@@ -1,6 +1,6 @@
 # Flame Test Trivia: install on your iPhone
 
-This build matches web version v13: calibrated Easy/Medium/Hard/Expert levels, questions that stay on the exact subject, repeat filtering, and difficulty that adjusts to your results within each subject.
+This build has calibrated Easy/Medium/Hard/Expert levels, questions that stay on the exact subject, repeat filtering, and difficulty that adjusts to your results within each subject. It also has **audio questions**: turn them on with the switch on the setup screen. They work without the internet and play even when the ring/silent switch is on silent.
 
 You need: a Mac with Xcode 15 or later, your iPhone and its USB cable, a free Apple ID, and an Anthropic API key.
 

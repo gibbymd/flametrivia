@@ -25,3 +25,6 @@ To update the site later, open it in Netlify, go to **Deploys**, and drag the ne
 - **Scores live in each browser.** Your phone and computer keep separate scores. To move them, use **Settings → Back up scores** on one device and **Restore backup** on the other. Clearing Safari's website data erases them.
 - **Cost:** a 10-question round is roughly 1–3 cents of API credit.
 - **Model:** leave the Model box blank to use `claude-sonnet-5-5`.
+
+## Audio questions
+Set **Audio questions** to **On** on the setup screen. For subjects with recordings (birds, animals, musical instruments, aircraft, trains, spaceflight, WWII, 20th-century US history), about a third of the questions play a short clip. The 46 clips are in the `audio/` folder, which must be uploaded together with `index.html`. Credits are shown with each answer and listed in `../Artifact/AUDIO_CREDITS.md`.

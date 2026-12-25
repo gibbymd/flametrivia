@@ -15,6 +15,10 @@ final class Game: ObservableObject {
     @Published var subject = ""
     @Published var level: Level = .medium
     @Published var count = 10
+    /// Kept in UserDefaults, apart from the score file, so older score files still load.
+    @Published var audioOn = UserDefaults.standard.bool(forKey: "audioQuestions") {
+        didSet { UserDefaults.standard.set(audioOn, forKey: "audioQuestions") }
+    }
     @Published var progress = ""
     @Published var errorText: String?
     @Published var elapsed = 0
@@ -45,7 +49,10 @@ final class Game: ObservableObject {
 
         let level = self.level, count = self.count
         let prior = store.seen(for: subject)
-        let prompt = Generator.prompt(subject: subject, level: level, count: min(count + 6, 20),
+        let clips = audioOn ? ClipLibrary.pick(subject: subject, count: count, seen: prior) : []
+        let slots = ClipLibrary.slots(count: count, clips: clips.count)
+        let need = count - clips.count
+        let prompt = Generator.prompt(subject: subject, level: level, count: min(need + 6, 20),
                                       seen: prior, calibration: store.calibration(subject: subject, level: level))
         let model = store.file.model
 
@@ -56,12 +63,21 @@ final class Game: ObservableObject {
             var nameQs = 0
             let nameCap = max(2, Int((Double(count) * 0.2).rounded()))
             var built: Round?
+            var waiting = clips
+            // Adds any recordings whose place in the round comes next.
+            func addDueClips(_ r: inout Round) {
+                while let next = waiting.first, slots[clips.count - waiting.count] <= r.questions.count,
+                      r.questions.count < count {
+                    r.questions.append(next)
+                    waiting.removeFirst()
+                }
+            }
             do {
                 for try await text in Generator.stream(apiKey: key, model: model, prompt: prompt) {
                     if Task.isCancelled { break }
                     let objs = Generator.extractObjects(text)
                     let written = text.components(separatedBy: "\"q\"").count - 1
-                    if built == nil { self.progress = written > 0 ? "\(min(written, count)) of \(count) written" : "Writing…" }
+                    if built == nil { self.progress = written > 0 ? "\(min(written, need)) of \(need) written" : "Writing…" }
 
                     while seenObjects < objs.count {
                         defer { seenObjects += 1 }
@@ -81,22 +97,25 @@ final class Game: ObservableObject {
                         }
 
                         if built == nil {
-                            built = Round(subject: subject, level: level, questions: [q], expected: count)
-                            self.round = built
+                            var r = Round(subject: subject, level: level, questions: [q], expected: count)
+                            addDueClips(&r)
+                            built = r
+                            self.round = r
                             self.phase = .play
                             self.stopTicker()
                             self.store.setRound(built)
                         } else if var r = built, r.questions.count < count {
                             r.questions.append(q)
+                            addDueClips(&r)
                             built = r
-                            self.round?.questions.append(q)
+                            self.round?.questions = r.questions
                         }
                     }
                     if Generator.isClosed(text) { break }
                 }
-                self.finishWriting(dupSkips: dupSkips)
+                self.finishWriting(dupSkips: dupSkips, leftClips: waiting)
             } catch {
-                if self.round != nil { self.finishWriting(dupSkips: dupSkips); return }
+                if self.round != nil { self.finishWriting(dupSkips: dupSkips, leftClips: waiting); return }
                 self.stopTicker()
                 if Task.isCancelled || error is CancellationError || (error as? URLError)?.code == .cancelled {
                     self.phase = .setup
@@ -108,16 +127,19 @@ final class Game: ObservableObject {
         }
     }
 
-    private func finishWriting(dupSkips: Int) {
+    private func finishWriting(dupSkips: Int, leftClips: [Question]) {
         stopTicker()
-        guard round != nil else {
+        guard var r = round else {
             errorText = (dupSkips > 0 ? GenError.allRepeats : GenError.nothingUsable).errorDescription
             phase = .setup
             return
         }
-        round?.doneWriting = true
-        round?.expected = round?.questions.count ?? 0
-        store.setRound(round)
+        // Recordings placed after the last text question still get played, at the end.
+        r.questions.append(contentsOf: leftClips.prefix(max(0, r.expected - r.questions.count)))
+        r.doneWriting = true
+        r.expected = r.questions.count
+        round = r
+        store.setRound(r)
     }
 
     func stop() {

@@ -153,6 +153,8 @@ struct Question: Codable, Identifiable, Equatable {
     var category: String
     var estimatedPercent: Double?
     var fanPercent: Double?
+    /// Set when this question plays a recording (see AudioClips.swift).
+    var clipID: String?
 
     var correctChoice: String { choices[answer] }
 

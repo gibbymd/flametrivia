@@ -1,0 +1,929 @@
+{
+ "groups": {
+  "birds": "\\b(birds?|birding|birdsong|birdsongs|bird ?calls?|bird ?songs?|ornithology|songbirds?|waterfowl|raptors?|birds of prey|bird watching|birdwatching)\\b",
+  "animals": "\\b(animals?|animal (sounds|calls|kingdom)|wildlife|wild animals|mammals?|zoology|zoo|safari|whales?|marine (life|mammals?|biology)|frogs?|amphibians?|primates?|monkeys?|apes?|nature sounds|north american wildlife|african wildlife|endangered species)\\b",
+  "yellowstone": "\\b(yellowstone|national parks?|rocky mountains?)\\b",
+  "instruments": "\\b(musical instruments?|instruments?|orchestras?|orchestral|symphon(y|ies)|classical music|music theory|woodwinds?|brass instruments?|string instruments?|percussion|world music|folk instruments?)\\b|^music$",
+  "aircraft": "\\b(aviation|aircraft|airplanes?|aeroplanes?|planes|airliners?|jets?|jet engines?|helicopters?|warbirds?|air ?force|flight|flying|pilots?|aerospace|military aircraft|airshows?|engines?)\\b",
+  "space": "\\b(space|spaceflight|space (race|exploration|program|history|travel)|apollo|nasa|moon landings?|the moon|astronauts?|rockets?|sputnik|mars|mars exploration)\\b",
+  "history": "\\b(american history|us history|u ?s history|united states history|20th century|twentieth century|1950s|1960s|cold war|kennedy)\\b",
+  "ww2": "\\b(world war (ii|2|two)|wwii|ww2|second world war|1940s|battle of britain|pearl harbor|warbirds?)\\b",
+  "owls": "\\b(owls?)\\b",
+  "speeches": "\\b(presidents?|presidential|us presidents|speeches|famous speeches|roosevelt|fdr|franklin roosevelt|great depression|new deal)\\b",
+  "trains": "\\b(trains?|railroads?|railways?|locomotives?|steam engines?|union pacific)\\b"
+ },
+ "skip": "\\b(weather|meteorolog|search engines?)\\b",
+ "clips": [
+  {
+   "id": "cardinal",
+   "groups": [
+    "birds",
+    "animals"
+   ],
+   "category": "Birdsong",
+   "question": "Which bird is singing in this recording?",
+   "choices": [
+    "Northern cardinal",
+    "American robin",
+    "Song sparrow",
+    "House finch"
+   ],
+   "explanation": "Northern cardinals sing loud, clear whistled phrases like “cheer-cheer-cheer” or “birdy-birdy-birdy”. Unusually for North American songbirds, females sing too.",
+   "title": "Northern Cardinal (Cardinalis cardinalis) - Guelph-Eramosa, O…",
+   "by": "Ryan Hodnett",
+   "license": "CC BY-SA 4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Northern_Cardinal_(Cardinalis_cardinalis)_-_Guelph-Eramosa,_Ontario_2020-05-20.mp3"
+  },
+  {
+   "id": "loon",
+   "groups": [
+    "birds",
+    "animals",
+    "yellowstone"
+   ],
+   "category": "Bird calls",
+   "question": "Which bird is calling in this recording?",
+   "choices": [
+    "Common loon",
+    "Sandhill crane",
+    "Canada goose",
+    "Great blue heron"
+   ],
+   "explanation": "This wavering, laugh-like call is the common loon’s tremolo, given when a loon is alarmed or disturbed. It was recorded on Yellowstone Lake.",
+   "title": "Yellowstone sound library - Common Loon - 001",
+   "by": "NPS & MSU Acoustic Atlas / Jennifer Jerrett",
+   "license": "Public domain",
+   "source": "https://commons.wikimedia.org/wiki/File:Yellowstone_sound_library_-_Common_Loon_-_001.mp3"
+  },
+  {
+   "id": "ghowl",
+   "groups": [
+    "birds",
+    "animals",
+    "owls"
+   ],
+   "category": "Owls",
+   "question": "Which owl is hooting in this recording?",
+   "choices": [
+    "Great horned owl",
+    "Barred owl",
+    "Snowy owl",
+    "Barn owl"
+   ],
+   "explanation": "Great horned owls give a deep, soft series of four or five hoots. Barn owls screech rather than hoot.",
+   "title": "Bubo virginianus - Great Horned Owl XC450919",
+   "by": "Michael & Katie LaTour",
+   "license": "CC BY-SA 4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Bubo_virginianus_-_Great_Horned_Owl_XC450919.mp3"
+  },
+  {
+   "id": "barredowl",
+   "groups": [
+    "birds",
+    "animals",
+    "owls"
+   ],
+   "category": "Owls",
+   "question": "Which owl is calling in this recording?",
+   "choices": [
+    "Barred owl",
+    "Great horned owl",
+    "Eastern screech-owl",
+    "Burrowing owl"
+   ],
+   "explanation": "The barred owl’s call is often remembered as “Who cooks for you? Who cooks for you-all?”",
+   "title": "Strix varia - Barred Owl XC446889",
+   "by": "Michael & Katie LaTour",
+   "license": "CC BY-SA 4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Strix_varia_-_Barred_Owl_XC446889.mp3"
+  },
+  {
+   "id": "robin",
+   "groups": [
+    "birds",
+    "animals",
+    "yellowstone"
+   ],
+   "category": "Birdsong",
+   "question": "Which bird is singing in this recording?",
+   "choices": [
+    "American robin",
+    "Northern cardinal",
+    "Mourning dove",
+    "Blue jay"
+   ],
+   "explanation": "The American robin’s song is a cheerful string of rising and falling phrases, often written as “cheerily, cheer up, cheerio”.",
+   "title": "Yellowstone sound library - American Robin - 001",
+   "by": "NPS & MSU Acoustic Atlas / Jennifer Jerrett",
+   "license": "Public domain",
+   "source": "https://commons.wikimedia.org/wiki/File:Yellowstone_sound_library_-_American_Robin_-_001.mp3"
+  },
+  {
+   "id": "dove",
+   "groups": [
+    "birds",
+    "animals"
+   ],
+   "category": "Birdsong",
+   "question": "Which bird is calling in this recording?",
+   "choices": [
+    "Mourning dove",
+    "Great horned owl",
+    "Rock pigeon",
+    "Wild turkey"
+   ],
+   "explanation": "The mourning dove’s soft, sad “coo-OO-oo, oo, oo” is often mistaken for an owl.",
+   "title": "Zenaida macroura - Mourning Dove XC128006",
+   "by": "Jonathon Jongsma",
+   "license": "CC BY-SA 3.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Zenaida_macroura_-_Mourning_Dove_XC128006.ogg"
+  },
+  {
+   "id": "bluejay",
+   "groups": [
+    "birds",
+    "animals"
+   ],
+   "category": "Bird calls",
+   "question": "Which bird is calling in this recording?",
+   "choices": [
+    "Blue jay",
+    "American crow",
+    "Northern mockingbird",
+    "Common grackle"
+   ],
+   "explanation": "Besides its harsh “jay! jay!” scream, the blue jay has a musical, squeaky “queedle” call like this one.",
+   "title": "Cyanocitta cristata - Blue Jay XC86756",
+   "by": "Jonathon Jongsma",
+   "license": "CC BY-SA 3.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Cyanocitta_cristata_-_Blue_Jay_XC86756.mp3"
+  },
+  {
+   "id": "chickadee",
+   "groups": [
+    "birds",
+    "animals"
+   ],
+   "category": "Birdsong",
+   "question": "Which small bird is whistling this clear two-note song?",
+   "choices": [
+    "Black-capped chickadee",
+    "Tufted titmouse",
+    "White-breasted nuthatch",
+    "Dark-eyed junco"
+   ],
+   "explanation": "This is the black-capped chickadee’s “fee-bee” song. The bird is named for its other well-known call, “chick-a-dee-dee-dee”.",
+   "title": "Poecile atricapillus - Black-capped Chickadee XC70185",
+   "by": "Jonathon Jongsma",
+   "license": "CC BY-SA 3.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Poecile_atricapillus_-_Black-capped_Chickadee_XC70185.mp3"
+  },
+  {
+   "id": "kookaburra",
+   "groups": [
+    "birds",
+    "animals"
+   ],
+   "category": "Bird calls",
+   "question": "What animal is making this “laughing” call?",
+   "choices": [
+    "Laughing kookaburra",
+    "Spotted hyena",
+    "Howler monkey",
+    "Common loon"
+   ],
+   "explanation": "The laughing kookaburra is a large Australian kingfisher. Family groups laugh together at dawn and dusk to mark their territory.",
+   "title": "LaughingKookaburra",
+   "by": "Kuco",
+   "license": "Public domain",
+   "source": "https://commons.wikimedia.org/wiki/File:LaughingKookaburra.ogg"
+  },
+  {
+   "id": "cuckoo",
+   "groups": [
+    "birds",
+    "animals"
+   ],
+   "category": "Birdsong",
+   "question": "Which bird’s two-note song gave it its name?",
+   "choices": [
+    "Common cuckoo",
+    "Eurasian hoopoe",
+    "Eastern whip-poor-will",
+    "Common chiffchaff"
+   ],
+   "explanation": "The male common cuckoo’s “cuck-oo” is the sound copied by cuckoo clocks. Hoopoes, whip-poor-wills and chiffchaffs are also named for their calls.",
+   "title": "Cuculus canorus - Common Cuckoo XC84060",
+   "by": "Alexander Kurthy",
+   "license": "CC BY-SA 4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Cuculus_canorus_-_Common_Cuckoo_XC84060.mp3"
+  },
+  {
+   "id": "eagle",
+   "groups": [
+    "birds",
+    "animals",
+    "yellowstone"
+   ],
+   "category": "Raptors",
+   "question": "These high, thin chirps come from which large bird of prey?",
+   "choices": [
+    "Bald eagle",
+    "Red-tailed hawk",
+    "Osprey",
+    "Great horned owl"
+   ],
+   "explanation": "Bald eagles make weak-sounding, high whistles and chirps. Films often dub in the red-tailed hawk’s raspy scream instead.",
+   "title": "Yellowstone sound library - Bald Eagle - 003",
+   "by": "NPS & MSU Acoustic Atlas / Jennifer Jerrett",
+   "license": "Public domain",
+   "source": "https://commons.wikimedia.org/wiki/File:Yellowstone_sound_library_-_Bald_Eagle_-_003.mp3"
+  },
+  {
+   "id": "crane",
+   "groups": [
+    "birds",
+    "animals",
+    "yellowstone"
+   ],
+   "category": "Bird calls",
+   "question": "Which bird is calling in this recording?",
+   "choices": [
+    "Sandhill crane",
+    "Canada goose",
+    "Common loon",
+    "Trumpeter swan"
+   ],
+   "explanation": "Sandhill cranes give a loud, rolling, bugling rattle that carries for miles; a long, coiled windpipe amplifies it.",
+   "title": "Yellowstone sound library - Sandhill Crane - 002",
+   "by": "NPS / Shan Burson",
+   "license": "Public domain",
+   "source": "https://commons.wikimedia.org/wiki/File:Yellowstone_sound_library_-_Sandhill_Crane_-_002.mp3"
+  },
+  {
+   "id": "raven",
+   "groups": [
+    "birds",
+    "animals",
+    "yellowstone"
+   ],
+   "category": "Bird calls",
+   "question": "Which bird is calling in this recording?",
+   "choices": [
+    "Common raven",
+    "American crow",
+    "Black-billed magpie",
+    "Steller’s jay"
+   ],
+   "explanation": "Ravens give deep, hoarse croaks and gurgles, much lower than a crow’s “caw”.",
+   "title": "Yellowstone sound library - Common Raven - 001",
+   "by": "NPS / David Restivo",
+   "license": "Public domain",
+   "source": "https://commons.wikimedia.org/wiki/File:Yellowstone_sound_library_-_Common_Raven_-_001.mp3"
+  },
+  {
+   "id": "geese",
+   "groups": [
+    "birds",
+    "animals",
+    "yellowstone"
+   ],
+   "category": "Bird calls",
+   "question": "Which birds are calling as they fly overhead?",
+   "choices": [
+    "Canada geese",
+    "Sandhill cranes",
+    "Trumpeter swans",
+    "Mallards"
+   ],
+   "explanation": "Canada geese honk to keep in touch while flying in their V formations.",
+   "title": "Yellowstone sound library - Canada Geese - 001",
+   "by": "NPS & MSU Acoustic Atlas / Jennifer Jerrett",
+   "license": "Public domain",
+   "source": "https://commons.wikimedia.org/wiki/File:Yellowstone_sound_library_-_Canada_Geese_-_001.mp3"
+  },
+  {
+   "id": "turkey",
+   "groups": [
+    "birds",
+    "animals"
+   ],
+   "category": "Bird calls",
+   "question": "Which bird is calling in this recording?",
+   "choices": [
+    "Wild turkey",
+    "Ruffed grouse",
+    "Ring-necked pheasant",
+    "Greater prairie-chicken"
+   ],
+   "explanation": "Only male turkeys gobble, mostly in spring to attract hens. The gobble can carry about a mile.",
+   "title": "Meleagris gallopavo - Wild Turkey XC134155",
+   "by": "Jonathon Jongsma",
+   "license": "CC BY-SA 3.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Meleagris_gallopavo_-_Wild_Turkey_XC134155.ogg"
+  },
+  {
+   "id": "blackbird",
+   "groups": [
+    "birds",
+    "animals",
+    "yellowstone"
+   ],
+   "category": "Birdsong",
+   "question": "Which bird is calling in this recording?",
+   "choices": [
+    "Red-winged blackbird",
+    "Common grackle",
+    "Brown-headed cowbird",
+    "European starling"
+   ],
+   "explanation": "The male red-winged blackbird’s “conk-la-ree!”, sung from a cattail while flashing red shoulder patches, is a classic marsh sound.",
+   "title": "Yellowstone sound library - Red-Winged Blackbird - 001",
+   "by": "NPS & MSU Acoustic Atlas / Jennifer Jerrett",
+   "license": "Public domain",
+   "source": "https://commons.wikimedia.org/wiki/File:Yellowstone_sound_library_-_Red-Winged_Blackbird_-_001.mp3"
+  },
+  {
+   "id": "grouse",
+   "groups": [
+    "birds",
+    "animals",
+    "yellowstone"
+   ],
+   "category": "Birds",
+   "question": "This low drumming isn’t a voice. Which bird makes it by beating its wings?",
+   "choices": [
+    "Ruffed grouse",
+    "Pileated woodpecker",
+    "Wild turkey",
+    "Sandhill crane"
+   ],
+   "explanation": "A male ruffed grouse stands on a log and beats his wings, making thumps that speed up into a whirr. Woodpeckers drum with their bills instead.",
+   "title": "Yellowstone sound library - Ruffed Grouse - 001",
+   "by": "NPS & MSU Acoustic Atlas / Jennifer Jerrett",
+   "license": "Public domain",
+   "source": "https://commons.wikimedia.org/wiki/File:Yellowstone_sound_library_-_Ruffed_Grouse_-_001.mp3"
+  },
+  {
+   "id": "grizzly",
+   "groups": [
+    "animals",
+    "yellowstone"
+   ],
+   "category": "Mammals",
+   "question": "Which Yellowstone animals are roaring at each other?",
+   "choices": [
+    "Grizzly bears",
+    "Gray wolves",
+    "Mountain lions",
+    "Bull elk"
+   ],
+   "explanation": "Two grizzly bears feeding on a bison carcass roared at each other while defending the food.",
+   "title": "Yellowstone sound library - Grizzly Bears Roar - 001",
+   "by": "NPS & MSU Acoustic Atlas / Jennifer Jerrett",
+   "license": "Public domain",
+   "source": "https://commons.wikimedia.org/wiki/File:Yellowstone_sound_library_-_Grizzly_Bears_Roar_-_001.mp3"
+  },
+  {
+   "id": "humpback",
+   "groups": [
+    "animals"
+   ],
+   "category": "Marine life",
+   "question": "Which animal is making these sounds?",
+   "choices": [
+    "Humpback whale",
+    "Bottlenose dolphin",
+    "Walrus",
+    "Elephant seal"
+   ],
+   "explanation": "Humpback whales are famous for long, complex songs. This recording was made by researchers on an Antarctic feeding ground.",
+   "title": "Humpback-Whale-Song-and-Foraging-Behavior-on-an-Antarctic-Fee…",
+   "by": "Stimpert, Peavey, Friedlaender & Nowacek (PLOS ONE)",
+   "license": "CC BY 2.5",
+   "source": "https://commons.wikimedia.org/wiki/File:Humpback-Whale-Song-and-Foraging-Behavior-on-an-Antarctic-Feeding-Ground-pone.0051214.s001.oga"
+  },
+  {
+   "id": "peeper",
+   "groups": [
+    "animals"
+   ],
+   "category": "Amphibians",
+   "question": "This chorus is a sign of early spring in eastern North America. What is making it?",
+   "choices": [
+    "Spring peeper frogs",
+    "Crickets",
+    "Cicadas",
+    "Bats"
+   ],
+   "explanation": "Spring peepers are tree frogs about an inch (2.5 cm) long. Males peep loudly to attract mates, often in big choruses.",
+   "title": "Spring Peeper Frogs (Pseudacris crucifer) singing on night of…",
+   "by": "JohnDziak",
+   "license": "CC0",
+   "source": "https://commons.wikimedia.org/wiki/File:Spring_Peeper_Frogs_(Pseudacris_crucifer)_singing_on_night_of_April_21_of_2019_in_North_Pittston_PA.ogg"
+  },
+  {
+   "id": "howler",
+   "groups": [
+    "animals"
+   ],
+   "category": "Primates",
+   "question": "Which animal is roaring in this recording?",
+   "choices": [
+    "Howler monkey",
+    "Jaguar",
+    "Gorilla",
+    "Wild boar"
+   ],
+   "explanation": "Howler monkeys are among the loudest land animals; an enlarged bone in the throat acts as a resonating chamber, and the calls carry for miles through rainforest.",
+   "title": "Howler monkey",
+   "by": "David O'Hara",
+   "license": "CC BY 3.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Howler_monkey.ogg"
+  },
+  {
+   "id": "gibbon",
+   "groups": [
+    "animals"
+   ],
+   "category": "Primates",
+   "question": "Which ape is making these whooping calls?",
+   "choices": [
+    "Gibbon",
+    "Chimpanzee",
+    "Orangutan",
+    "Gorilla"
+   ],
+   "explanation": "These are western hoolock gibbons, India’s only ape. Gibbons sing loud whooping calls from the treetops, often as duets between mates.",
+   "title": "Hoolock Gibbon Call",
+   "by": "Chinmayisk",
+   "license": "CC BY-SA 4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Hoolock_Gibbon_Call.ogg"
+  },
+  {
+   "id": "coyote",
+   "groups": [
+    "animals"
+   ],
+   "category": "Mammals",
+   "question": "Which animals are howling and yipping at night?",
+   "choices": [
+    "Coyotes",
+    "Gray wolves",
+    "Spotted hyenas",
+    "Red foxes"
+   ],
+   "explanation": "Coyote packs mix high yips, barks and wavering howls. Two or three coyotes can sound like a much larger group.",
+   "title": "Pack of coyotes howling",
+   "by": "Rybkovich",
+   "license": "CC BY-SA 4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Pack_of_coyotes_howling.ogg"
+  },
+  {
+   "id": "elk",
+   "groups": [
+    "animals"
+   ],
+   "category": "Mammals",
+   "question": "This high, squealing whistle is a mating call. Which animal makes it?",
+   "choices": [
+    "Elk",
+    "Moose",
+    "Mule deer",
+    "Bighorn sheep"
+   ],
+   "explanation": "Bull elk “bugle” during the autumn rut to attract cows and challenge rival bulls.",
+   "title": "American Elk Bugling",
+   "by": "Jim Pisarowicz / NPS",
+   "license": "Public domain",
+   "source": "https://commons.wikimedia.org/wiki/File:American_Elk_Bugling.ogg"
+  },
+  {
+   "id": "violin",
+   "groups": [
+    "instruments"
+   ],
+   "category": "Strings",
+   "question": "Which instrument is playing this unaccompanied Bach piece?",
+   "choices": [
+    "Violin",
+    "Cello",
+    "Double bass",
+    "Oboe"
+   ],
+   "explanation": "This is the Adagio from J. S. Bach’s Violin Sonata No. 1 in G minor, BWV 1001, written for violin alone.",
+   "title": "J. S. Bach – Violin Sonata No.1 in G minor, BWV 1001, I. Adagio",
+   "by": "Unknown performer",
+   "license": "CC0",
+   "source": "https://commons.wikimedia.org/wiki/File:J._S._Bach_%E2%80%93_Violin_Sonata_No.1_in_G_minor,_BWV_1001,_I._Adagio.ogg"
+  },
+  {
+   "id": "cello",
+   "groups": [
+    "instruments"
+   ],
+   "category": "Strings",
+   "question": "Which instrument is playing this famous Bach prelude?",
+   "choices": [
+    "Cello",
+    "Violin",
+    "Classical guitar",
+    "Harp"
+   ],
+   "explanation": "This is the Prelude to Bach’s Cello Suite No. 1 in G major, one of the best-known pieces for solo cello.",
+   "title": "Bach Cello Suite 1 Prelude (BWV 1007) Played by Chris",
+   "by": "Fopseh",
+   "license": "CC0",
+   "source": "https://commons.wikimedia.org/wiki/File:Bach_Cello_Suite_1_Prelude_(BWV_1007)_Played_by_Chris.ogg"
+  },
+  {
+   "id": "trumpets",
+   "groups": [
+    "instruments"
+   ],
+   "category": "Brass",
+   "question": "What tune are these herald trumpets playing?",
+   "choices": [
+    "The Star-Spangled Banner",
+    "America the Beautiful",
+    "Hail to the Chief",
+    "My Country, ’Tis of Thee"
+   ],
+   "explanation": "The U.S. Army Herald Trumpets play “The Star-Spangled Banner”. Its melody is John Stafford Smith’s “To Anacreon in Heaven”.",
+   "title": "The Star-Spangled Banner - U.S. Army Herald Trumpets",
+   "by": "U.S. Army Herald Trumpets",
+   "license": "Public domain",
+   "source": "https://commons.wikimedia.org/wiki/File:The_Star-Spangled_Banner_-_U.S._Army_Herald_Trumpets.ogg"
+  },
+  {
+   "id": "oboe",
+   "groups": [
+    "instruments"
+   ],
+   "category": "Woodwinds",
+   "question": "Which woodwind instrument is playing?",
+   "choices": [
+    "Oboe",
+    "Clarinet",
+    "Flute",
+    "Saxophone"
+   ],
+   "explanation": "The oboe is a double-reed woodwind with a bright, slightly nasal tone. Orchestras tune to the oboe’s A.",
+   "title": "Ferling Oboe Study No 28 Aaron Hill",
+   "by": "Aaron Hill",
+   "license": "Public domain",
+   "source": "https://commons.wikimedia.org/wiki/File:Ferling_Oboe_Study_No_28_Aaron_Hill.ogg"
+  },
+  {
+   "id": "bagpipes",
+   "groups": [
+    "instruments"
+   ],
+   "category": "Folk",
+   "question": "Which instrument is a pipe band playing here?",
+   "choices": [
+    "Bagpipes",
+    "Accordion",
+    "Harmonica",
+    "Pipe organ"
+   ],
+   "explanation": "This is the “Skye Boat Song” played on bagpipes. Bagpipe drones sound one steady note beneath the melody.",
+   "title": "Skye Boat Song",
+   "by": "Clan Stewart Pipe Band",
+   "license": "CC BY-SA 2.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Skye_Boat_Song.ogg"
+  },
+  {
+   "id": "sitar",
+   "groups": [
+    "instruments"
+   ],
+   "category": "World music",
+   "question": "Which instrument is playing?",
+   "choices": [
+    "Sitar",
+    "Banjo",
+    "Mandolin",
+    "Ukulele"
+   ],
+   "explanation": "The sitar is a long-necked Indian lute. Its shimmering, buzzing tone comes from sympathetic strings and a broad, curved bridge.",
+   "title": "Sitar clipping",
+   "by": "Sanath311",
+   "license": "CC BY-SA 3.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Sitar_clipping.ogg"
+  },
+  {
+   "id": "didgeridoo",
+   "groups": [
+    "instruments"
+   ],
+   "category": "World music",
+   "question": "Which instrument makes this droning sound?",
+   "choices": [
+    "Didgeridoo",
+    "Alphorn",
+    "Tuba",
+    "Bagpipes"
+   ],
+   "explanation": "The didgeridoo, from northern Australia, is traditionally a eucalyptus trunk hollowed out by termites. Players use circular breathing to drone without pause.",
+   "title": "Didgeridoo sound",
+   "by": "Cassa342",
+   "license": "CC BY-SA 4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Didgeridoo_sound.ogg"
+  },
+  {
+   "id": "harpsichord",
+   "groups": [
+    "instruments"
+   ],
+   "category": "Keyboards",
+   "question": "Which keyboard instrument is playing this Handel piece?",
+   "choices": [
+    "Harpsichord",
+    "Piano",
+    "Pipe organ",
+    "Celesta"
+   ],
+   "explanation": "This is Handel’s “Harmonious Blacksmith”. A harpsichord plucks its strings with small plectra; a piano strikes them with hammers.",
+   "title": "Handel - Suites for Harpsichord - No.5 in E major - The Harmo…",
+   "by": "Musopen",
+   "license": "CC0",
+   "source": "https://commons.wikimedia.org/wiki/File:Handel_-_Suites_for_Harpsichord_-_No.5_in_E_major_-_The_Harmonious_Blacksmith.ogg"
+  },
+  {
+   "id": "theremin",
+   "groups": [
+    "instruments"
+   ],
+   "category": "Electronic",
+   "question": "Which instrument is making this eerie, gliding sound?",
+   "choices": [
+    "Theremin",
+    "Musical saw",
+    "Glass harmonica",
+    "Bagpipes"
+   ],
+   "explanation": "The theremin is played without being touched: the player’s hands move near two antennas that control pitch and volume.",
+   "title": "Epro theremin middle bach",
+   "by": "Effebit",
+   "license": "Public domain",
+   "source": "https://commons.wikimedia.org/wiki/File:Epro_theremin_middle_bach.ogg"
+  },
+  {
+   "id": "organ",
+   "groups": [
+    "instruments"
+   ],
+   "category": "Keyboards",
+   "question": "Which instrument is playing this famous piece?",
+   "choices": [
+    "Pipe organ",
+    "Harpsichord",
+    "Accordion",
+    "Piano"
+   ],
+   "explanation": "This is the Toccata and Fugue in D minor, BWV 565, traditionally attributed to J. S. Bach and one of the best-known works for pipe organ.",
+   "title": "Bach, Toccata und Fuge d-moll BWV 565, Norbert Schenk",
+   "by": "Norbert Schenk",
+   "license": "CC BY 4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Bach,_Toccata_und_Fuge_d-moll_BWV_565,_Norbert_Schenk.mp3"
+  },
+  {
+   "id": "harp",
+   "groups": [
+    "instruments"
+   ],
+   "category": "Strings",
+   "question": "Which instrument plays this sweeping glissando?",
+   "choices": [
+    "Harp",
+    "Piano",
+    "Guitar",
+    "Harpsichord"
+   ],
+   "explanation": "A harp glissando is a quick sweep of the fingers across the strings, one of the instrument’s signature sounds.",
+   "title": "Gliss",
+   "by": "Daniel Musiklexikon",
+   "license": "Public domain",
+   "source": "https://commons.wikimedia.org/wiki/File:Gliss.ogg"
+  },
+  {
+   "id": "spitfire",
+   "groups": [
+    "aircraft",
+    "ww2"
+   ],
+   "category": "Aircraft",
+   "question": "This British fighter, famous from the 1940 Battle of Britain, is flying past. What is it?",
+   "choices": [
+    "Supermarine Spitfire",
+    "P-51 Mustang",
+    "Messerschmitt Bf 109",
+    "Mitsubishi A6M Zero"
+   ],
+   "explanation": "A Spitfire flying past at RAF Halton. Its Rolls-Royce Merlin V-12 gives it a distinctive smooth growl.",
+   "title": "Spitfire fly past at RAF Halton",
+   "by": "LouiseBrown1981",
+   "license": "CC BY-SA 3.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Spitfire_fly_past_at_RAF_Halton.ogg"
+  },
+  {
+   "id": "merlin",
+   "groups": [
+    "aircraft",
+    "ww2"
+   ],
+   "category": "Engines",
+   "question": "This engine powered the Spitfire, the Hurricane and later P-51 Mustangs. What is it?",
+   "choices": [
+    "Rolls-Royce Merlin",
+    "Pratt & Whitney R-2800 Double Wasp",
+    "Wright R-3350 Duplex-Cyclone",
+    "Allison V-1710"
+   ],
+   "explanation": "The Rolls-Royce Merlin is a liquid-cooled V-12. This one is in a Spitfire at the Temora Aviation Museum in Australia.",
+   "title": "RR Merlin 66-266",
+   "by": "Peter Ellis",
+   "license": "CC BY-SA 3.0",
+   "source": "https://commons.wikimedia.org/wiki/File:RR_Merlin_66-266.ogg"
+  },
+  {
+   "id": "airliner",
+   "groups": [
+    "aircraft"
+   ],
+   "category": "Aircraft",
+   "question": "What is passing overhead in this recording?",
+   "choices": [
+    "A jet airliner",
+    "A propeller plane",
+    "A helicopter",
+    "A thunderstorm"
+   ],
+   "explanation": "A jet airliner’s roar builds as it approaches, then fades at a lower pitch as it moves away — the Doppler effect.",
+   "title": "Jet airliner overhead",
+   "by": "Jud McCranie",
+   "license": "CC BY-SA 4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Jet_airliner_overhead.ogg"
+  },
+  {
+   "id": "helicopter",
+   "groups": [
+    "aircraft"
+   ],
+   "category": "Aircraft",
+   "question": "What is flying overhead and rattling the windows?",
+   "choices": [
+    "A helicopter",
+    "A jet airliner",
+    "A hot-air balloon",
+    "A glider"
+   ],
+   "explanation": "The rhythmic “whop-whop” comes from the main rotor blades; the low-frequency pulses rattle the windows.",
+   "title": "Helicopter flying overhead",
+   "by": "Doggo19292",
+   "license": "Attribution",
+   "source": "https://commons.wikimedia.org/wiki/File:Helicopter_flying_overhead.wav"
+  },
+  {
+   "id": "ingenuity",
+   "groups": [
+    "space",
+    "aircraft"
+   ],
+   "category": "Mars",
+   "question": "NASA’s Perseverance rover recorded this faint hum on Mars. What is making it?",
+   "choices": [
+    "The Ingenuity helicopter",
+    "A dust devil",
+    "The rover’s own wheels",
+    "A Martian marsquake"
+   ],
+   "explanation": "In 2021 Perseverance’s microphone captured the Ingenuity helicopter in flight — the first time a spacecraft recorded the sound of another spacecraft on another planet.",
+   "title": "Sounds-of-Mars -Helicopter Flying on Mars",
+   "by": "NASA/JPL-Caltech/LANL/CNES/CNRS/ISAE-Supaéro",
+   "license": "Public domain",
+   "source": "https://commons.wikimedia.org/wiki/File:Sounds-of-Mars_-Helicopter_Flying_on_Mars.ogg"
+  },
+  {
+   "id": "up844",
+   "groups": [
+    "trains"
+   ],
+   "category": "Railroads",
+   "question": "What is making this sound?",
+   "choices": [
+    "A steam locomotive’s whistle",
+    "A diesel train’s air horn",
+    "A ship’s foghorn",
+    "A tornado siren"
+   ],
+   "explanation": "Union Pacific No. 844, a steam locomotive built in 1944 and still run on excursions, sounding its whistle in Kosse, Texas.",
+   "title": "2010 UP844 Whistle",
+   "by": "Rvassar",
+   "license": "CC BY-SA 3.0",
+   "source": "https://commons.wikimedia.org/wiki/File:2010_UP844_Whistle.ogg"
+  },
+  {
+   "id": "armstrong",
+   "groups": [
+    "space",
+    "history"
+   ],
+   "category": "Apollo",
+   "question": "Which astronaut is speaking in this recording?",
+   "choices": [
+    "Neil Armstrong",
+    "Buzz Aldrin",
+    "John Glenn",
+    "Alan Shepard"
+   ],
+   "explanation": "Neil Armstrong, stepping onto the Moon on July 20, 1969: “That’s one small step for man, one giant leap for mankind.”",
+   "title": "Armstrong Small Step",
+   "by": "NASA",
+   "license": "Public domain",
+   "source": "https://commons.wikimedia.org/wiki/File:Armstrong_Small_Step.ogg"
+  },
+  {
+   "id": "eaglelanded",
+   "groups": [
+    "space",
+    "history"
+   ],
+   "category": "Apollo",
+   "question": "This radio call came from which mission?",
+   "choices": [
+    "Apollo 11",
+    "Apollo 8",
+    "Apollo 12",
+    "Apollo 13"
+   ],
+   "explanation": "“Houston, Tranquility Base here. The Eagle has landed.” Neil Armstrong confirmed the first crewed Moon landing on July 20, 1969.",
+   "title": "Apollo 11 Eagle Has Landed",
+   "by": "NASA",
+   "license": "Public domain",
+   "source": "https://commons.wikimedia.org/wiki/File:Apollo_11_Eagle_Has_Landed.mp3"
+  },
+  {
+   "id": "apollo13",
+   "groups": [
+    "space",
+    "history"
+   ],
+   "category": "Apollo",
+   "question": "This call to Mission Control came from which mission?",
+   "choices": [
+    "Apollo 13",
+    "Apollo 11",
+    "Apollo 1",
+    "Gemini 8"
+   ],
+   "explanation": "After an oxygen tank ruptured in April 1970, the crew reported “Houston, we’ve had a problem.” All three astronauts returned safely.",
+   "title": "Apollo13-wehaveaproblem edit 1",
+   "by": "NASA",
+   "license": "Public domain",
+   "source": "https://commons.wikimedia.org/wiki/File:Apollo13-wehaveaproblem_edit_1.ogg"
+  },
+  {
+   "id": "sputnik",
+   "groups": [
+    "space",
+    "history"
+   ],
+   "category": "Space race",
+   "question": "This beeping radio signal came from which spacecraft?",
+   "choices": [
+    "Sputnik 1",
+    "Explorer 1",
+    "Telstar 1",
+    "Vanguard 1"
+   ],
+   "explanation": "Sputnik 1, launched by the Soviet Union on October 4, 1957, was the first artificial satellite. Radio listeners worldwide could pick up its beeps.",
+   "title": "Sputnik beep",
+   "by": "NASA",
+   "license": "Public domain",
+   "source": "https://commons.wikimedia.org/wiki/File:Sputnik_beep.ogg"
+  },
+  {
+   "id": "fdr",
+   "groups": [
+    "history",
+    "ww2",
+    "speeches"
+   ],
+   "category": "Speeches",
+   "question": "Which president is speaking in this recording?",
+   "choices": [
+    "Franklin D. Roosevelt",
+    "Harry S. Truman",
+    "Herbert Hoover",
+    "Dwight D. Eisenhower"
+   ],
+   "explanation": "Franklin D. Roosevelt asked Congress to declare war the day after Pearl Harbor: “Yesterday, December 7th, 1941 — a date which will live in infamy…”",
+   "title": "Roosevelt Infamy",
+   "by": "Franklin D. Roosevelt / National Archives",
+   "license": "Public domain",
+   "source": "https://commons.wikimedia.org/wiki/File:Roosevelt_Infamy.ogg"
+  }
+ ]
+}

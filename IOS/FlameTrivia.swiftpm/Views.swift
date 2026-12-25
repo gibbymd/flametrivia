@@ -145,6 +145,19 @@ struct SetupView: View {
     @FocusState private var focused: Bool
     private let ideas = ["Astronomy", "Aviation weather", "Chemistry", "Human anatomy", "Geology", "Physics", "Computer science", "Oceanography"]
 
+    private var audioHint: String {
+        guard game.audioOn else { return "Off: every question is text." }
+        let subject = game.subject.trimmingCharacters(in: .whitespacesAndNewlines)
+        if subject.isEmpty {
+            return "On: about a third of the questions play a short recording when the subject has clips (birds, animals, musical instruments, aircraft, trains, spaceflight, WWII and 20th-century US history)."
+        }
+        let available = ClipLibrary.clips(for: subject).count
+        guard available > 0 else {
+            return "On, but there are no recordings for this subject, so this round will be all text."
+        }
+        return "On: \(min(available, ClipLibrary.share(of: game.count))) of \(game.count) questions will play a recording."
+    }
+
     var body: some View {
         Panel {
             Text("Start a round").font(.title2.weight(.semibold))
@@ -199,6 +212,11 @@ struct SetupView: View {
                     Text("5").tag(5); Text("10").tag(10); Text("15").tag(15)
                 }
                 .pickerStyle(.segmented)
+            }
+
+            VStack(alignment: .leading, spacing: 6) {
+                Toggle("Audio questions", isOn: $game.audioOn).tint(Theme.accent)
+                Text(audioHint).font(.footnote).foregroundStyle(.secondary)
             }
 
             Button("Start round") { focused = false; game.start() }
@@ -261,6 +279,10 @@ struct QuestionView: View {
                     }
                 }
 
+                if let clip = ClipLibrary.clip(q.clipID) {
+                    ClipRow(clip: clip, revealed: ans != nil).id(q.id)
+                }
+
                 VStack(spacing: 10) {
                     ForEach(q.choices.indices, id: \.self) { i in
                         ChoiceRow(letter: letters[i], text: q.choices[i],
@@ -289,6 +311,42 @@ struct QuestionView: View {
                     .disabled(!game.canAdvance)
                 }
             }
+        }
+    }
+}
+
+/// Play button and credit for a recording. Stops the clip when the question leaves the screen.
+struct ClipRow: View {
+    @EnvironmentObject var player: ClipPlayer
+    let clip: AudioClip
+    /// The credit names the recording, so it stays hidden until the question is answered.
+    let revealed: Bool
+
+    private var label: (String, String) {
+        if player.failedID == clip.id { return ("Retry", "exclamationmark.triangle") }
+        if player.playingID == clip.id { return ("Stop", "stop.fill") }
+        return (player.playedIDs.contains(clip.id) ? "Play again" : "Play", "play.fill")
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Button { player.toggle(clip) } label: {
+                Label(label.0, systemImage: label.1).frame(minWidth: 110)
+            }
+            .buttonStyle(.bordered)
+            credit.font(.caption).foregroundStyle(.secondary)
+        }
+        .onDisappear { player.stop() }
+    }
+
+    @ViewBuilder private var credit: some View {
+        let text = "Audio: \(clip.title) · \(clip.by) · \(clip.license) · Wikimedia Commons"
+        if !revealed {
+            Text("Recording from Wikimedia Commons. Full credit appears with the answer.")
+        } else if let url = URL(string: clip.source) {
+            Link(text, destination: url).multilineTextAlignment(.leading)
+        } else {
+            Text(text)
         }
     }
 }

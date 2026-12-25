@@ -106,6 +106,14 @@ h1 span{color:var(--accent)}
 .linkbtn:hover{color:var(--ink)}
 .linkbtn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 
+/* audio questions */
+.aud{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:-6px 0 18px}
+.aud .btn{font-family:var(--mono);min-width:118px}
+.aud .btn.on{border-color:var(--accent);color:var(--accent)}
+.credit{font-size:12px;color:var(--muted);line-height:1.4;min-width:0;flex:1 1 220px}
+.credit a{color:inherit}
+.hint{font-size:12.5px;color:var(--muted);margin:2px 0 0}
+
 .choice.picked{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
 .duel{font-family:var(--mono);font-size:13px}
 .mrow{display:flex;justify-content:space-between;gap:12px;align-items:baseline;width:100%;text-align:left;font:inherit;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:10px 12px;cursor:pointer}
@@ -197,7 +205,7 @@ h1 span{color:var(--accent)}
   </section>
 
   <div class="foot">
-    <span class="saved"><span id="saved">Saved in this browser</span> · web v17</span>
+    <span class="saved"><span id="saved">Saved in this browser</span> · web v18</span>
     <div id="resetZone"></div>
   </div>
 </div>
@@ -249,7 +257,10 @@ document.addEventListener("visibilitychange",()=>log("visibility "+document.visi
 window.addEventListener("pagehide",()=>{log("pagehide");flushLog()});
 function showErr(m){const z=$("saved");if(z)z.textContent="Error: "+m}
 const blank=()=>({totals:{answered:0,correct:0,points:0,rounds:0,bestStreak:0},streak:0,history:[],round:null,seen:{}});
-let state=blank(), view="setup", pending=null, form={subject:"",level:"medium",count:10};
+const AKEY="flame-test-trivia-audio";
+let audioPref=(()=>{try{return localStorage.getItem(AKEY)==="1"}catch(e){return false}})();
+function setAudioPref(on){audioPref=!!on;form.audio=audioPref;try{localStorage.setItem(AKEY,on?"1":"0")}catch(e){}}
+let state=blank(), view="setup", pending=null, form={subject:"",level:"medium",count:10,audio:audioPref};
 /* Scores are rebuilt from (a) a fixed baseline doc and (b) one saved record per answered question.
    Records are only ever added, never overwritten, so an old copy of the page open somewhere
    can't erase anything. The round in progress lives in its own doc. */
@@ -552,6 +563,7 @@ async function startRound(mode){
   const box=$("subject"); if(box)form.subject=box.value;
   const lv=document.querySelector("input[name=level]:checked"); if(lv)form.level=lv.value;
   const ct=document.querySelector("input[name=count]:checked"); if(ct)form.count=+ct.value;
+  const au=document.querySelector("input[name=audio]:checked"); if(au)setAudioPref(au.value==="1");
   const subject=form.subject.trim(), level=form.level, count=form.count;
   if(!subject){view="setup";render("Type a subject to start.");return}
   // wait for saved scores first, so they can't overwrite the new round (max 8 s)
@@ -567,6 +579,10 @@ async function startRound(mode){
   const band=LEVELS[level].band, prior=seenFor(subject); let dupSkips=0;
   // cap "what is the name of..." questions so a round isn't just a naming quiz
   const nameCap=Math.max(2,Math.round(count*0.2)); let nameQs=0;
+  const plan=audioPlan(subject,count), need=count-plan.clips.length, slotQ=plan.clips.slice();
+  if(plan.clips.length)log("audio clips "+plan.clips.map(q=>q.au).join(","));
+  // add a text question, then any clip whose slot comes next
+  const pushQ=(r,q)=>{r.questions.push(q);while(slotQ.length&&plan.slots[plan.clips.length-slotQ.length]===r.questions.length&&r.questions.length<count)r.questions.push(slotQ.shift())};
   const onQuestion=q=>{
     const fb=LEVELS[level].fanBand;
     if(fb&&Number.isFinite(q.fan)){ if(q.fan<fb[0]-5||q.fan>fb[1]+5){log("skip off-level fan="+q.fan);return} }
@@ -575,32 +591,34 @@ async function startRound(mode){
     const pool=prior.concat(round?round.questions.map(seenLine):[]);
     if(isDup(q,pool)){dupSkips++;log("skip duplicate: "+q.q.slice(0,50));return}
     if(NAMEQ.test(q.q)){ if(nameQs>=nameCap){log("skip extra naming question: "+q.q.slice(0,50));return} nameQs++ }
-    if(challenge){ if(pack.length<count&&!isDup(q,pack.map(seenLine))){pack.push(q);setProgress(`${pack.length} of ${count} ready`)} return }
+    if(challenge){ if(pack.length<need&&!isDup(q,pack.map(seenLine))){pack.push(q);setProgress(`${pack.length} of ${need} ready`)} return }
     log("question "+(round?round.questions.length+1:1));
     if(!round){
-      round={subject,level,questions:[q],answers:{},cur:0,total:count,done:false,at:new Date().toISOString()};
+      round={subject,level,questions:[],answers:{},cur:0,total:count,done:false,at:new Date().toISOString()};
+      pushQ(round,q);
       state.round=round;view="play";stopTimers();render();persist();
     }else if(state.round===round&&round.questions.length<count){
-      round.questions.push(q);
+      const before=round.questions.length;
+      pushQ(round,q);
       // refresh only if the player is waiting on the next question; otherwise just the progress bar
-      if(view==="play"&&round.answers[round.cur]&&round.cur===round.questions.length-2)render();else updateBar();
+      if(view==="play"&&round.answers[round.cur]&&round.cur===before-1)render();else updateBar();
     }
   };
   try{
     if(!USE_RELAY&&!getSettings().key)throw {code:"no_key"};
     setProgress("Waiting for Claude… this usually takes 10–40 seconds");
-    if(USE_RELAY){ setProgress("Getting questions…"); await relayRound(subject,level,count,onQuestion); }
-    else await generate(apiSample,subject,level,count,onQuestion);
+    if(USE_RELAY){ setProgress("Getting questions…"); await relayRound(subject,level,need,onQuestion); }
+    else await generate(apiSample,subject,level,need,onQuestion);
     log("generate resolved, round="+(round?round.questions.length:"none"));
     stopTimers();
-    if(challenge){ if(!pack.length)throw {code:dupSkips?"all_repeats":"invalid_json"}; createMatch(subject,level,pack); return }
+    if(challenge){ if(!pack.length)throw {code:dupSkips?"all_repeats":"invalid_json"}; createMatch(subject,level,mergeClips(pack,plan)); return }
     if(!round)throw {code:dupSkips?"all_repeats":"invalid_json"};
-    finalizeStream(round);
+    finalizeStream(round,slotQ);
   }catch(e){
     stopTimers();
     log("startRound catch "+(e&&(e.code||e.message)));
-    if(challenge&&pack.length&&!(abortCtl&&abortCtl.stoppedByUser)){createMatch(subject,level,pack);return} // keep whatever questions arrived
-    if(round){finalizeStream(round);return} // keep whatever questions arrived
+    if(challenge&&pack.length&&!(abortCtl&&abortCtl.stoppedByUser)){createMatch(subject,level,mergeClips(pack,plan));return} // keep whatever questions arrived
+    if(round){finalizeStream(round,slotQ);return} // keep whatever questions arrived
     if(abortCtl&&abortCtl.stoppedByUser){view="setup";render();return}
     const msg=e&&e.code==="cancelled"?"Claude took longer than 3 minutes. Try again, or pick fewer questions."
       :e&&e.code==="relay_blocked"?"The question server doesn't recognize this site's address. Its ALLOWED_ORIGINS setting needs this page's address."
@@ -621,8 +639,10 @@ async function startRound(mode){
     view="setup";render(msg);
   }
 }
-function finalizeStream(round){
+function finalizeStream(round,leftClips){
   if(round.done)return;
+  // clips whose slot came after the last text question still get played, at the end
+  if(leftClips&&state.round===round)while(leftClips.length&&round.questions.length<round.total)round.questions.push(leftClips.shift());
   round.done=true; round.total=round.questions.length;
   if(state.round===round&&view==="play")render();
   persist();
@@ -688,7 +708,101 @@ function next(){
   pending=entry;view="summary";
   render();persist();
 }
-function newRound(){form={subject:"",level:"medium",count:10};pending=null;view="setup";render();setTimeout(()=>{const s=$("subject");s&&s.focus()},0)}
+function newRound(){form={subject:"",level:"medium",count:10,audio:audioPref};pending=null;view="setup";render();setTimeout(()=>{const s=$("subject");s&&s.focus()},0)}
+
+/* ---------- audio questions ----------
+   Short public-domain / Creative Commons clips from Wikimedia Commons, in the audio/ folder
+   next to this page (AAC in .m4a). Each clip carries one
+   question written for it, so the answer is known to be right. A clip joins a round only when
+   the subject matches one of its groups, and about a third of that round's questions become
+   clips. Challenge links carry the clip id, so opponents hear the same clip. */
+const AUDIO_GROUPS={
+  birds:/\b(birds?|birding|birdsong|birdsongs|bird ?calls?|bird ?songs?|ornithology|songbirds?|waterfowl|raptors?|birds of prey|bird watching|birdwatching)\b/,
+  animals:/\b(animals?|animal (sounds|calls|kingdom)|wildlife|wild animals|mammals?|zoology|zoo|safari|whales?|marine (life|mammals?|biology)|frogs?|amphibians?|primates?|monkeys?|apes?|nature sounds|north american wildlife|african wildlife|endangered species)\b/,
+  yellowstone:/\b(yellowstone|national parks?|rocky mountains?)\b/,
+  instruments:/\b(musical instruments?|instruments?|orchestras?|orchestral|symphon(y|ies)|classical music|music theory|woodwinds?|brass instruments?|string instruments?|percussion|world music|folk instruments?)\b|^music$/,
+  aircraft:/\b(aviation|aircraft|airplanes?|aeroplanes?|planes|airliners?|jets?|jet engines?|helicopters?|warbirds?|air ?force|flight|flying|pilots?|aerospace|military aircraft|airshows?|engines?)\b/,
+  space:/\b(space|spaceflight|space (race|exploration|program|history|travel)|apollo|nasa|moon landings?|the moon|astronauts?|rockets?|sputnik|mars|mars exploration)\b/,
+  history:/\b(american history|us history|u ?s history|united states history|20th century|twentieth century|1950s|1960s|cold war|kennedy)\b/,
+  ww2:/\b(world war (ii|2|two)|wwii|ww2|second world war|1940s|battle of britain|pearl harbor|warbirds?)\b/,
+  owls:/\b(owls?)\b/,
+  speeches:/\b(presidents?|presidential|us presidents|speeches|famous speeches|roosevelt|fdr|franklin roosevelt|great depression|new deal)\b/,
+  trains:/\b(trains?|railroads?|railways?|locomotives?|steam engines?|union pacific)\b/
+};
+const AUDIO_SKIP=/\b(weather|meteorolog|search engines?)\b/;
+const CLIPS=[{"id":"cardinal","g":["birds","animals"],"cat":"Birdsong","q":"Which bird is singing in this recording?","c":["Northern cardinal","American robin","Song sparrow","House finch"],"x":"Northern cardinals sing loud, clear whistled phrases like “cheer-cheer-cheer” or “birdy-birdy-birdy”. Unusually for North American songbirds, females sing too.","url":"audio/cardinal.m4a","title":"Northern Cardinal (Cardinalis cardinalis) - Guelph-Eramosa, O…","by":"Ryan Hodnett","lic":"CC BY-SA 4.0","src":"https://commons.wikimedia.org/wiki/File:Northern_Cardinal_(Cardinalis_cardinalis)_-_Guelph-Eramosa,_Ontario_2020-05-20.mp3"},{"id":"loon","g":["birds","animals","yellowstone"],"cat":"Bird calls","q":"Which bird is calling in this recording?","c":["Common loon","Sandhill crane","Canada goose","Great blue heron"],"x":"This wavering, laugh-like call is the common loon’s tremolo, given when a loon is alarmed or disturbed. It was recorded on Yellowstone Lake.","url":"audio/loon.m4a","title":"Yellowstone sound library - Common Loon - 001","by":"NPS & MSU Acoustic Atlas / Jennifer Jerrett","lic":"Public domain","src":"https://commons.wikimedia.org/wiki/File:Yellowstone_sound_library_-_Common_Loon_-_001.mp3"},{"id":"ghowl","g":["birds","animals","owls"],"cat":"Owls","q":"Which owl is hooting in this recording?","c":["Great horned owl","Barred owl","Snowy owl","Barn owl"],"x":"Great horned owls give a deep, soft series of four or five hoots. Barn owls screech rather than hoot.","url":"audio/ghowl.m4a","title":"Bubo virginianus - Great Horned Owl XC450919","by":"Michael & Katie LaTour","lic":"CC BY-SA 4.0","src":"https://commons.wikimedia.org/wiki/File:Bubo_virginianus_-_Great_Horned_Owl_XC450919.mp3"},{"id":"barredowl","g":["birds","animals","owls"],"cat":"Owls","q":"Which owl is calling in this recording?","c":["Barred owl","Great horned owl","Eastern screech-owl","Burrowing owl"],"x":"The barred owl’s call is often remembered as “Who cooks for you? Who cooks for you-all?”","url":"audio/barredowl.m4a","title":"Strix varia - Barred Owl XC446889","by":"Michael & Katie LaTour","lic":"CC BY-SA 4.0","src":"https://commons.wikimedia.org/wiki/File:Strix_varia_-_Barred_Owl_XC446889.mp3"},{"id":"robin","g":["birds","animals","yellowstone"],"cat":"Birdsong","q":"Which bird is singing in this recording?","c":["American robin","Northern cardinal","Mourning dove","Blue jay"],"x":"The American robin’s song is a cheerful string of rising and falling phrases, often written as “cheerily, cheer up, cheerio”.","url":"audio/robin.m4a","title":"Yellowstone sound library - American Robin - 001","by":"NPS & MSU Acoustic Atlas / Jennifer Jerrett","lic":"Public domain","src":"https://commons.wikimedia.org/wiki/File:Yellowstone_sound_library_-_American_Robin_-_001.mp3"},{"id":"dove","g":["birds","animals"],"cat":"Birdsong","q":"Which bird is calling in this recording?","c":["Mourning dove","Great horned owl","Rock pigeon","Wild turkey"],"x":"The mourning dove’s soft, sad “coo-OO-oo, oo, oo” is often mistaken for an owl.","url":"audio/dove.m4a","title":"Zenaida macroura - Mourning Dove XC128006","by":"Jonathon Jongsma","lic":"CC BY-SA 3.0","src":"https://commons.wikimedia.org/wiki/File:Zenaida_macroura_-_Mourning_Dove_XC128006.ogg"},{"id":"bluejay","g":["birds","animals"],"cat":"Bird calls","q":"Which bird is calling in this recording?","c":["Blue jay","American crow","Northern mockingbird","Common grackle"],"x":"Besides its harsh “jay! jay!” scream, the blue jay has a musical, squeaky “queedle” call like this one.","url":"audio/bluejay.m4a","title":"Cyanocitta cristata - Blue Jay XC86756","by":"Jonathon Jongsma","lic":"CC BY-SA 3.0","src":"https://commons.wikimedia.org/wiki/File:Cyanocitta_cristata_-_Blue_Jay_XC86756.mp3"},{"id":"chickadee","g":["birds","animals"],"cat":"Birdsong","q":"Which small bird is whistling this clear two-note song?","c":["Black-capped chickadee","Tufted titmouse","White-breasted nuthatch","Dark-eyed junco"],"x":"This is the black-capped chickadee’s “fee-bee” song. The bird is named for its other well-known call, “chick-a-dee-dee-dee”.","url":"audio/chickadee.m4a","title":"Poecile atricapillus - Black-capped Chickadee XC70185","by":"Jonathon Jongsma","lic":"CC BY-SA 3.0","src":"https://commons.wikimedia.org/wiki/File:Poecile_atricapillus_-_Black-capped_Chickadee_XC70185.mp3"},{"id":"kookaburra","g":["birds","animals"],"cat":"Bird calls","q":"What animal is making this “laughing” call?","c":["Laughing kookaburra","Spotted hyena","Howler monkey","Common loon"],"x":"The laughing kookaburra is a large Australian kingfisher. Family groups laugh together at dawn and dusk to mark their territory.","url":"audio/kookaburra.m4a","title":"LaughingKookaburra","by":"Kuco","lic":"Public domain","src":"https://commons.wikimedia.org/wiki/File:LaughingKookaburra.ogg"},{"id":"cuckoo","g":["birds","animals"],"cat":"Birdsong","q":"Which bird’s two-note song gave it its name?","c":["Common cuckoo","Eurasian hoopoe","Eastern whip-poor-will","Common chiffchaff"],"x":"The male common cuckoo’s “cuck-oo” is the sound copied by cuckoo clocks. Hoopoes, whip-poor-wills and chiffchaffs are also named for their calls.","url":"audio/cuckoo.m4a","title":"Cuculus canorus - Common Cuckoo XC84060","by":"Alexander Kurthy","lic":"CC BY-SA 4.0","src":"https://commons.wikimedia.org/wiki/File:Cuculus_canorus_-_Common_Cuckoo_XC84060.mp3"},{"id":"eagle","g":["birds","animals","yellowstone"],"cat":"Raptors","q":"These high, thin chirps come from which large bird of prey?","c":["Bald eagle","Red-tailed hawk","Osprey","Great horned owl"],"x":"Bald eagles make weak-sounding, high whistles and chirps. Films often dub in the red-tailed hawk’s raspy scream instead.","url":"audio/eagle.m4a","title":"Yellowstone sound library - Bald Eagle - 003","by":"NPS & MSU Acoustic Atlas / Jennifer Jerrett","lic":"Public domain","src":"https://commons.wikimedia.org/wiki/File:Yellowstone_sound_library_-_Bald_Eagle_-_003.mp3"},{"id":"crane","g":["birds","animals","yellowstone"],"cat":"Bird calls","q":"Which bird is calling in this recording?","c":["Sandhill crane","Canada goose","Common loon","Trumpeter swan"],"x":"Sandhill cranes give a loud, rolling, bugling rattle that carries for miles; a long, coiled windpipe amplifies it.","url":"audio/crane.m4a","title":"Yellowstone sound library - Sandhill Crane - 002","by":"NPS / Shan Burson","lic":"Public domain","src":"https://commons.wikimedia.org/wiki/File:Yellowstone_sound_library_-_Sandhill_Crane_-_002.mp3"},{"id":"raven","g":["birds","animals","yellowstone"],"cat":"Bird calls","q":"Which bird is calling in this recording?","c":["Common raven","American crow","Black-billed magpie","Steller’s jay"],"x":"Ravens give deep, hoarse croaks and gurgles, much lower than a crow’s “caw”.","url":"audio/raven.m4a","title":"Yellowstone sound library - Common Raven - 001","by":"NPS / David Restivo","lic":"Public domain","src":"https://commons.wikimedia.org/wiki/File:Yellowstone_sound_library_-_Common_Raven_-_001.mp3"},{"id":"geese","g":["birds","animals","yellowstone"],"cat":"Bird calls","q":"Which birds are calling as they fly overhead?","c":["Canada geese","Sandhill cranes","Trumpeter swans","Mallards"],"x":"Canada geese honk to keep in touch while flying in their V formations.","url":"audio/geese.m4a","title":"Yellowstone sound library - Canada Geese - 001","by":"NPS & MSU Acoustic Atlas / Jennifer Jerrett","lic":"Public domain","src":"https://commons.wikimedia.org/wiki/File:Yellowstone_sound_library_-_Canada_Geese_-_001.mp3"},{"id":"turkey","g":["birds","animals"],"cat":"Bird calls","q":"Which bird is calling in this recording?","c":["Wild turkey","Ruffed grouse","Ring-necked pheasant","Greater prairie-chicken"],"x":"Only male turkeys gobble, mostly in spring to attract hens. The gobble can carry about a mile.","url":"audio/turkey.m4a","title":"Meleagris gallopavo - Wild Turkey XC134155","by":"Jonathon Jongsma","lic":"CC BY-SA 3.0","src":"https://commons.wikimedia.org/wiki/File:Meleagris_gallopavo_-_Wild_Turkey_XC134155.ogg"},{"id":"blackbird","g":["birds","animals","yellowstone"],"cat":"Birdsong","q":"Which bird is calling in this recording?","c":["Red-winged blackbird","Common grackle","Brown-headed cowbird","European starling"],"x":"The male red-winged blackbird’s “conk-la-ree!”, sung from a cattail while flashing red shoulder patches, is a classic marsh sound.","url":"audio/blackbird.m4a","title":"Yellowstone sound library - Red-Winged Blackbird - 001","by":"NPS & MSU Acoustic Atlas / Jennifer Jerrett","lic":"Public domain","src":"https://commons.wikimedia.org/wiki/File:Yellowstone_sound_library_-_Red-Winged_Blackbird_-_001.mp3"},{"id":"grouse","g":["birds","animals","yellowstone"],"cat":"Birds","q":"This low drumming isn’t a voice. Which bird makes it by beating its wings?","c":["Ruffed grouse","Pileated woodpecker","Wild turkey","Sandhill crane"],"x":"A male ruffed grouse stands on a log and beats his wings, making thumps that speed up into a whirr. Woodpeckers drum with their bills instead.","url":"audio/grouse.m4a","title":"Yellowstone sound library - Ruffed Grouse - 001","by":"NPS & MSU Acoustic Atlas / Jennifer Jerrett","lic":"Public domain","src":"https://commons.wikimedia.org/wiki/File:Yellowstone_sound_library_-_Ruffed_Grouse_-_001.mp3"},{"id":"grizzly","g":["animals","yellowstone"],"cat":"Mammals","q":"Which Yellowstone animals are roaring at each other?","c":["Grizzly bears","Gray wolves","Mountain lions","Bull elk"],"x":"Two grizzly bears feeding on a bison carcass roared at each other while defending the food.","url":"audio/grizzly.m4a","title":"Yellowstone sound library - Grizzly Bears Roar - 001","by":"NPS & MSU Acoustic Atlas / Jennifer Jerrett","lic":"Public domain","src":"https://commons.wikimedia.org/wiki/File:Yellowstone_sound_library_-_Grizzly_Bears_Roar_-_001.mp3"},{"id":"humpback","g":["animals"],"cat":"Marine life","q":"Which animal is making these sounds?","c":["Humpback whale","Bottlenose dolphin","Walrus","Elephant seal"],"x":"Humpback whales are famous for long, complex songs. This recording was made by researchers on an Antarctic feeding ground.","url":"audio/humpback.m4a","title":"Humpback-Whale-Song-and-Foraging-Behavior-on-an-Antarctic-Fee…","by":"Stimpert, Peavey, Friedlaender & Nowacek (PLOS ONE)","lic":"CC BY 2.5","src":"https://commons.wikimedia.org/wiki/File:Humpback-Whale-Song-and-Foraging-Behavior-on-an-Antarctic-Feeding-Ground-pone.0051214.s001.oga"},{"id":"peeper","g":["animals"],"cat":"Amphibians","q":"This chorus is a sign of early spring in eastern North America. What is making it?","c":["Spring peeper frogs","Crickets","Cicadas","Bats"],"x":"Spring peepers are tree frogs about an inch (2.5 cm) long. Males peep loudly to attract mates, often in big choruses.","url":"audio/peeper.m4a","title":"Spring Peeper Frogs (Pseudacris crucifer) singing on night of…","by":"JohnDziak","lic":"CC0","src":"https://commons.wikimedia.org/wiki/File:Spring_Peeper_Frogs_(Pseudacris_crucifer)_singing_on_night_of_April_21_of_2019_in_North_Pittston_PA.ogg"},{"id":"howler","g":["animals"],"cat":"Primates","q":"Which animal is roaring in this recording?","c":["Howler monkey","Jaguar","Gorilla","Wild boar"],"x":"Howler monkeys are among the loudest land animals; an enlarged bone in the throat acts as a resonating chamber, and the calls carry for miles through rainforest.","url":"audio/howler.m4a","title":"Howler monkey","by":"David O'Hara","lic":"CC BY 3.0","src":"https://commons.wikimedia.org/wiki/File:Howler_monkey.ogg"},{"id":"gibbon","g":["animals"],"cat":"Primates","q":"Which ape is making these whooping calls?","c":["Gibbon","Chimpanzee","Orangutan","Gorilla"],"x":"These are western hoolock gibbons, India’s only ape. Gibbons sing loud whooping calls from the treetops, often as duets between mates.","url":"audio/gibbon.m4a","title":"Hoolock Gibbon Call","by":"Chinmayisk","lic":"CC BY-SA 4.0","src":"https://commons.wikimedia.org/wiki/File:Hoolock_Gibbon_Call.ogg"},{"id":"coyote","g":["animals"],"cat":"Mammals","q":"Which animals are howling and yipping at night?","c":["Coyotes","Gray wolves","Spotted hyenas","Red foxes"],"x":"Coyote packs mix high yips, barks and wavering howls. Two or three coyotes can sound like a much larger group.","url":"audio/coyote.m4a","title":"Pack of coyotes howling","by":"Rybkovich","lic":"CC BY-SA 4.0","src":"https://commons.wikimedia.org/wiki/File:Pack_of_coyotes_howling.ogg"},{"id":"elk","g":["animals"],"cat":"Mammals","q":"This high, squealing whistle is a mating call. Which animal makes it?","c":["Elk","Moose","Mule deer","Bighorn sheep"],"x":"Bull elk “bugle” during the autumn rut to attract cows and challenge rival bulls.","url":"audio/elk.m4a","title":"American Elk Bugling","by":"Jim Pisarowicz / NPS","lic":"Public domain","src":"https://commons.wikimedia.org/wiki/File:American_Elk_Bugling.ogg"},{"id":"violin","g":["instruments"],"cat":"Strings","q":"Which instrument is playing this unaccompanied Bach piece?","c":["Violin","Cello","Double bass","Oboe"],"x":"This is the Adagio from J. S. Bach’s Violin Sonata No. 1 in G minor, BWV 1001, written for violin alone.","url":"audio/violin.m4a","title":"J. S. Bach – Violin Sonata No.1 in G minor, BWV 1001, I. Adagio","by":"Unknown performer","lic":"CC0","src":"https://commons.wikimedia.org/wiki/File:J._S._Bach_%E2%80%93_Violin_Sonata_No.1_in_G_minor,_BWV_1001,_I._Adagio.ogg"},{"id":"cello","g":["instruments"],"cat":"Strings","q":"Which instrument is playing this famous Bach prelude?","c":["Cello","Violin","Classical guitar","Harp"],"x":"This is the Prelude to Bach’s Cello Suite No. 1 in G major, one of the best-known pieces for solo cello.","url":"audio/cello.m4a","title":"Bach Cello Suite 1 Prelude (BWV 1007) Played by Chris","by":"Fopseh","lic":"CC0","src":"https://commons.wikimedia.org/wiki/File:Bach_Cello_Suite_1_Prelude_(BWV_1007)_Played_by_Chris.ogg"},{"id":"trumpets","g":["instruments"],"cat":"Brass","q":"What tune are these herald trumpets playing?","c":["The Star-Spangled Banner","America the Beautiful","Hail to the Chief","My Country, ’Tis of Thee"],"x":"The U.S. Army Herald Trumpets play “The Star-Spangled Banner”. Its melody is John Stafford Smith’s “To Anacreon in Heaven”.","url":"audio/trumpets.m4a","title":"The Star-Spangled Banner - U.S. Army Herald Trumpets","by":"U.S. Army Herald Trumpets","lic":"Public domain","src":"https://commons.wikimedia.org/wiki/File:The_Star-Spangled_Banner_-_U.S._Army_Herald_Trumpets.ogg"},{"id":"oboe","g":["instruments"],"cat":"Woodwinds","q":"Which woodwind instrument is playing?","c":["Oboe","Clarinet","Flute","Saxophone"],"x":"The oboe is a double-reed woodwind with a bright, slightly nasal tone. Orchestras tune to the oboe’s A.","url":"audio/oboe.m4a","title":"Ferling Oboe Study No 28 Aaron Hill","by":"Aaron Hill","lic":"Public domain","src":"https://commons.wikimedia.org/wiki/File:Ferling_Oboe_Study_No_28_Aaron_Hill.ogg"},{"id":"bagpipes","g":["instruments"],"cat":"Folk","q":"Which instrument is a pipe band playing here?","c":["Bagpipes","Accordion","Harmonica","Pipe organ"],"x":"This is the “Skye Boat Song” played on bagpipes. Bagpipe drones sound one steady note beneath the melody.","url":"audio/bagpipes.m4a","title":"Skye Boat Song","by":"Clan Stewart Pipe Band","lic":"CC BY-SA 2.0","src":"https://commons.wikimedia.org/wiki/File:Skye_Boat_Song.ogg"},{"id":"sitar","g":["instruments"],"cat":"World music","q":"Which instrument is playing?","c":["Sitar","Banjo","Mandolin","Ukulele"],"x":"The sitar is a long-necked Indian lute. Its shimmering, buzzing tone comes from sympathetic strings and a broad, curved bridge.","url":"audio/sitar.m4a","title":"Sitar clipping","by":"Sanath311","lic":"CC BY-SA 3.0","src":"https://commons.wikimedia.org/wiki/File:Sitar_clipping.ogg"},{"id":"didgeridoo","g":["instruments"],"cat":"World music","q":"Which instrument makes this droning sound?","c":["Didgeridoo","Alphorn","Tuba","Bagpipes"],"x":"The didgeridoo, from northern Australia, is traditionally a eucalyptus trunk hollowed out by termites. Players use circular breathing to drone without pause.","url":"audio/didgeridoo.m4a","title":"Didgeridoo sound","by":"Cassa342","lic":"CC BY-SA 4.0","src":"https://commons.wikimedia.org/wiki/File:Didgeridoo_sound.ogg"},{"id":"harpsichord","g":["instruments"],"cat":"Keyboards","q":"Which keyboard instrument is playing this Handel piece?","c":["Harpsichord","Piano","Pipe organ","Celesta"],"x":"This is Handel’s “Harmonious Blacksmith”. A harpsichord plucks its strings with small plectra; a piano strikes them with hammers.","url":"audio/harpsichord.m4a","title":"Handel - Suites for Harpsichord - No.5 in E major - The Harmo…","by":"Musopen","lic":"CC0","src":"https://commons.wikimedia.org/wiki/File:Handel_-_Suites_for_Harpsichord_-_No.5_in_E_major_-_The_Harmonious_Blacksmith.ogg"},{"id":"theremin","g":["instruments"],"cat":"Electronic","q":"Which instrument is making this eerie, gliding sound?","c":["Theremin","Musical saw","Glass harmonica","Bagpipes"],"x":"The theremin is played without being touched: the player’s hands move near two antennas that control pitch and volume.","url":"audio/theremin.m4a","title":"Epro theremin middle bach","by":"Effebit","lic":"Public domain","src":"https://commons.wikimedia.org/wiki/File:Epro_theremin_middle_bach.ogg"},{"id":"organ","g":["instruments"],"cat":"Keyboards","q":"Which instrument is playing this famous piece?","c":["Pipe organ","Harpsichord","Accordion","Piano"],"x":"This is the Toccata and Fugue in D minor, BWV 565, traditionally attributed to J. S. Bach and one of the best-known works for pipe organ.","url":"audio/organ.m4a","title":"Bach, Toccata und Fuge d-moll BWV 565, Norbert Schenk","by":"Norbert Schenk","lic":"CC BY 4.0","src":"https://commons.wikimedia.org/wiki/File:Bach,_Toccata_und_Fuge_d-moll_BWV_565,_Norbert_Schenk.mp3"},{"id":"harp","g":["instruments"],"cat":"Strings","q":"Which instrument plays this sweeping glissando?","c":["Harp","Piano","Guitar","Harpsichord"],"x":"A harp glissando is a quick sweep of the fingers across the strings, one of the instrument’s signature sounds.","url":"audio/harp.m4a","title":"Gliss","by":"Daniel Musiklexikon","lic":"Public domain","src":"https://commons.wikimedia.org/wiki/File:Gliss.ogg"},{"id":"spitfire","g":["aircraft","ww2"],"cat":"Aircraft","q":"This British fighter, famous from the 1940 Battle of Britain, is flying past. What is it?","c":["Supermarine Spitfire","P-51 Mustang","Messerschmitt Bf 109","Mitsubishi A6M Zero"],"x":"A Spitfire flying past at RAF Halton. Its Rolls-Royce Merlin V-12 gives it a distinctive smooth growl.","url":"audio/spitfire.m4a","title":"Spitfire fly past at RAF Halton","by":"LouiseBrown1981","lic":"CC BY-SA 3.0","src":"https://commons.wikimedia.org/wiki/File:Spitfire_fly_past_at_RAF_Halton.ogg"},{"id":"merlin","g":["aircraft","ww2"],"cat":"Engines","q":"This engine powered the Spitfire, the Hurricane and later P-51 Mustangs. What is it?","c":["Rolls-Royce Merlin","Pratt & Whitney R-2800 Double Wasp","Wright R-3350 Duplex-Cyclone","Allison V-1710"],"x":"The Rolls-Royce Merlin is a liquid-cooled V-12. This one is in a Spitfire at the Temora Aviation Museum in Australia.","url":"audio/merlin.m4a","title":"RR Merlin 66-266","by":"Peter Ellis","lic":"CC BY-SA 3.0","src":"https://commons.wikimedia.org/wiki/File:RR_Merlin_66-266.ogg"},{"id":"airliner","g":["aircraft"],"cat":"Aircraft","q":"What is passing overhead in this recording?","c":["A jet airliner","A propeller plane","A helicopter","A thunderstorm"],"x":"A jet airliner’s roar builds as it approaches, then fades at a lower pitch as it moves away — the Doppler effect.","url":"audio/airliner.m4a","title":"Jet airliner overhead","by":"Jud McCranie","lic":"CC BY-SA 4.0","src":"https://commons.wikimedia.org/wiki/File:Jet_airliner_overhead.ogg"},{"id":"helicopter","g":["aircraft"],"cat":"Aircraft","q":"What is flying overhead and rattling the windows?","c":["A helicopter","A jet airliner","A hot-air balloon","A glider"],"x":"The rhythmic “whop-whop” comes from the main rotor blades; the low-frequency pulses rattle the windows.","url":"audio/helicopter.m4a","title":"Helicopter flying overhead","by":"Doggo19292","lic":"Attribution","src":"https://commons.wikimedia.org/wiki/File:Helicopter_flying_overhead.wav"},{"id":"ingenuity","g":["space","aircraft"],"cat":"Mars","q":"NASA’s Perseverance rover recorded this faint hum on Mars. What is making it?","c":["The Ingenuity helicopter","A dust devil","The rover’s own wheels","A Martian marsquake"],"x":"In 2021 Perseverance’s microphone captured the Ingenuity helicopter in flight — the first time a spacecraft recorded the sound of another spacecraft on another planet.","url":"audio/ingenuity.m4a","title":"Sounds-of-Mars -Helicopter Flying on Mars","by":"NASA/JPL-Caltech/LANL/CNES/CNRS/ISAE-Supaéro","lic":"Public domain","src":"https://commons.wikimedia.org/wiki/File:Sounds-of-Mars_-Helicopter_Flying_on_Mars.ogg"},{"id":"up844","g":["trains"],"cat":"Railroads","q":"What is making this sound?","c":["A steam locomotive’s whistle","A diesel train’s air horn","A ship’s foghorn","A tornado siren"],"x":"Union Pacific No. 844, a steam locomotive built in 1944 and still run on excursions, sounding its whistle in Kosse, Texas.","url":"audio/up844.m4a","title":"2010 UP844 Whistle","by":"Rvassar","lic":"CC BY-SA 3.0","src":"https://commons.wikimedia.org/wiki/File:2010_UP844_Whistle.ogg"},{"id":"armstrong","g":["space","history"],"cat":"Apollo","q":"Which astronaut is speaking in this recording?","c":["Neil Armstrong","Buzz Aldrin","John Glenn","Alan Shepard"],"x":"Neil Armstrong, stepping onto the Moon on July 20, 1969: “That’s one small step for man, one giant leap for mankind.”","url":"audio/armstrong.m4a","title":"Armstrong Small Step","by":"NASA","lic":"Public domain","src":"https://commons.wikimedia.org/wiki/File:Armstrong_Small_Step.ogg"},{"id":"eaglelanded","g":["space","history"],"cat":"Apollo","q":"This radio call came from which mission?","c":["Apollo 11","Apollo 8","Apollo 12","Apollo 13"],"x":"“Houston, Tranquility Base here. The Eagle has landed.” Neil Armstrong confirmed the first crewed Moon landing on July 20, 1969.","url":"audio/eaglelanded.m4a","title":"Apollo 11 Eagle Has Landed","by":"NASA","lic":"Public domain","src":"https://commons.wikimedia.org/wiki/File:Apollo_11_Eagle_Has_Landed.mp3"},{"id":"apollo13","g":["space","history"],"cat":"Apollo","q":"This call to Mission Control came from which mission?","c":["Apollo 13","Apollo 11","Apollo 1","Gemini 8"],"x":"After an oxygen tank ruptured in April 1970, the crew reported “Houston, we’ve had a problem.” All three astronauts returned safely.","url":"audio/apollo13.m4a","title":"Apollo13-wehaveaproblem edit 1","by":"NASA","lic":"Public domain","src":"https://commons.wikimedia.org/wiki/File:Apollo13-wehaveaproblem_edit_1.ogg"},{"id":"sputnik","g":["space","history"],"cat":"Space race","q":"This beeping radio signal came from which spacecraft?","c":["Sputnik 1","Explorer 1","Telstar 1","Vanguard 1"],"x":"Sputnik 1, launched by the Soviet Union on October 4, 1957, was the first artificial satellite. Radio listeners worldwide could pick up its beeps.","url":"audio/sputnik.m4a","title":"Sputnik beep","by":"NASA","lic":"Public domain","src":"https://commons.wikimedia.org/wiki/File:Sputnik_beep.ogg"},{"id":"fdr","g":["history","ww2","speeches"],"cat":"Speeches","q":"Which president is speaking in this recording?","c":["Franklin D. Roosevelt","Harry S. Truman","Herbert Hoover","Dwight D. Eisenhower"],"x":"Franklin D. Roosevelt asked Congress to declare war the day after Pearl Harbor: “Yesterday, December 7th, 1941 — a date which will live in infamy…”","url":"audio/fdr.m4a","title":"Roosevelt Infamy","by":"Franklin D. Roosevelt / National Archives","lic":"Public domain","src":"https://commons.wikimedia.org/wiki/File:Roosevelt_Infamy.ogg"}];
+const CLIP_BY_ID=Object.fromEntries(CLIPS.map(k=>[k.id,k]));
+function clipGroupsFor(subject){
+  const s=" "+String(subject).toLowerCase().replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim()+" ";
+  if(AUDIO_SKIP.test(s))return [];
+  return Object.keys(AUDIO_GROUPS).filter(g=>AUDIO_GROUPS[g].test(s.trim())||AUDIO_GROUPS[g].test(s));
+}
+function clipsFor(subject){const g=clipGroupsFor(subject);return g.length?CLIPS.filter(k=>k.g.some(x=>g.includes(x))):[]}
+const audioCount=count=>Math.round(count/3);
+/* positions for n clips spread through a round, never first (so text and audio arrive together) */
+function audioSlots(count,n){const out=[];for(let k=0;k<n;k++)out.push(Math.max(1,Math.min(count-1,Math.round((k+.5)*count/n))));return [...new Set(out)]}
+function clipQuestion(k){return {q:k.q,c:k.c.slice(),a:0,x:k.x,sym:"♪",cat:k.cat,au:k.id}}
+/* pick n clips for this subject: ones the player hasn't had first, mixed across categories */
+function pickClips(subject,n){
+  const pool=clipsFor(subject); if(!pool.length||n<1)return [];
+  const seen=new Set(seenFor(subject)), fresh=[], old=[];
+  pool.slice().sort(()=>Math.random()-.5).forEach(k=>(seen.has(seenLine(clipQuestion(k)))?old:fresh).push(k));
+  const byCat={}; fresh.forEach(k=>(byCat[k.cat]||(byCat[k.cat]=[])).push(k));
+  const mixed=[]; const cats=Object.values(byCat);
+  while(cats.some(c=>c.length))cats.forEach(c=>{if(c.length)mixed.push(c.shift())});
+  return mixed.concat(old).slice(0,n).map(k=>shuffleQ(clipQuestion(k)));
+}
+function audioPlan(subject,count){
+  if(!form.audio)return {slots:[],clips:[]};
+  const clips=pickClips(subject,audioCount(count));
+  return {slots:audioSlots(count,clips.length),clips};
+}
+/* splice planned clips into a finished list of text questions (challenge mode, and any leftovers) */
+function mergeClips(qs,plan){
+  const out=qs.slice(), clips=plan.clips.slice();
+  plan.slots.forEach(i=>{if(clips.length)out.splice(Math.min(i,out.length),0,clips.shift())});
+  return out.concat(clips);
+}
+
+/* one shared player, outside the DOM, so re-rendering after an answer doesn't cut the clip off */
+const player=new Audio(); player.preload="auto";
+let loadedClip=null, playingClip=null, audioErr=null; const played={};
+function clipCredit(k){return `Audio: <a href="${esc(k.src)}" target="_blank" rel="noopener">${esc(k.title)}</a> · ${esc(k.by)} · ${esc(k.lic)} · Wikimedia Commons`}
+function playLabel(id){return audioErr===id?"⚠ Retry":playingClip===id&&!player.paused?"■ Stop":played[id]?"▶ Play again":"▶ Play"}
+/* The credit names the recording, so it stays hidden until the answer is revealed. */
+function audioHTML(q,revealed){
+  const k=q&&q.au&&CLIP_BY_ID[q.au]; if(!k)return "";
+  return `<div class="aud"><button type="button" class="btn${playingClip===k.id&&!player.paused?" on":""}" id="playBtn" data-au="${esc(k.id)}" aria-label="Play the recording">${playLabel(k.id)}</button><div class="credit">${revealed?clipCredit(k):"Recording from Wikimedia Commons. Full credit appears with the answer."}</div></div>`;
+}
+function syncPlay(){
+  const b=$("playBtn"); if(!b)return;
+  const id=b.dataset.au; b.textContent=playLabel(id); b.classList.toggle("on",playingClip===id&&!player.paused);
+}
+function toggleClip(id){
+  const k=CLIP_BY_ID[id]; if(!k)return;
+  if(playingClip===id&&!player.paused){player.pause();player.currentTime=0;playingClip=null;syncPlay();return}
+  audioErr=null;
+  if(loadedClip!==id){player.src=k.url;loadedClip=id}else{try{player.currentTime=0}catch(e){}}
+  playingClip=id; played[id]=true;
+  const pr=player.play();
+  if(pr&&pr.catch)pr.catch(e=>{log("audio play failed "+id+" "+(e&&e.name));if(playingClip===id){playingClip=null;audioErr=id;loadedClip=null}syncPlay()});
+  syncPlay();
+}
+["playing","pause","ended"].forEach(ev=>player.addEventListener(ev,()=>{if(ev==="ended")playingClip=null;syncPlay()}));
+player.addEventListener("error",()=>{log("audio error "+loadedClip);audioErr=loadedClip;playingClip=null;loadedClip=null;syncPlay()});
+/* keep playing only while the question that owns the clip is on screen */
+function settleAudio(activeId){
+  if(playingClip&&playingClip!==activeId){player.pause();playingClip=null}
+  const b=$("playBtn"); if(b)b.onclick=()=>toggleClip(b.dataset.au);
+}
+function audioHint(){
+  const el=$("audioHint"); if(!el)return;
+  const sub=(($("subject")||{}).value||form.subject).trim(), n=clipsFor(sub).length, c=form.count;
+  el.textContent=!form.audio?"Off: every question is text."
+    :!sub?"On: about a third of the questions play a short recording when the subject has clips (birds, animals, musical instruments, aircraft, trains, spaceflight, WWII and 20th-century US history)."
+    :n?`On: ${Math.min(audioCount(c),n)} of ${c} questions will play a recording.`
+    :"On, but there are no recordings for this subject, so this round will be all text.";
+}
 
 /* ---------- rendering ---------- */
 function renderStats(){
@@ -703,7 +817,7 @@ function renderStats(){
   h.innerHTML=state.history.map(x=>`<div class="h"><span class="s">${esc(x.subject)}</span><span class="lv">${(LEVELS[x.level]||{name:x.level}).name}</span><span class="sc">${x.correct}/${x.total} · ${x.points} pts</span></div>`).join("");
 }
 function render(error){
-  try{ renderInner(error) }catch(e){ log("RENDER ERROR "+e.message); showErr(e.message); throw e }
+  try{ renderInner(error); const pb=$("playBtn"); settleAudio(pb?pb.dataset.au:null) }catch(e){ log("RENDER ERROR "+e.message); showErr(e.message); throw e }
 }
 function renderInner(error){
   log("render "+view+(state.round?" q"+state.round.cur+"/"+state.round.questions.length+(state.round.done?" done":""):"")+(error?" err="+error.slice(0,40):""));
@@ -737,7 +851,7 @@ function renderInner(error){
         <div class="tile" aria-hidden="true"><span class="n"><span>${r.cur+1}</span><span>${LEVELS[r.level].pts}</span></span><span class="sym">${esc(q.sym)}</span><span class="nm">${esc(q.cat)}</span></div>
         <div class="qbody">
           <div class="label meta">${esc(r.subject)} · ${LEVELS[r.level].name} · <span id="metaCount">${r.cur+1} of ${r.done?r.questions.length:r.total}</span></div>
-          <p class="qtext">${esc(q.q)}</p>
+          <p class="qtext">${esc(q.q)}</p>${audioHTML(q,!!ans)}
           <div class="choices">${q.c.map((c,i)=>{let cls="choice";if(ans){cls+=i===q.a?" right":i===ans.choice?" wrong":" dim"}
             return `<button type="button" class="${cls}" data-i="${i}" ${ans?"disabled":""}><span class="k">${L[i]}</span><span>${esc(c)}</span></button>`}).join("")}</div>
           ${ans?`<div class="reveal"><div class="verdict ${ans.correct?"good":"bad"}">${ans.correct?"Correct · +"+LEVELS[r.level].pts+" pts":"Not quite · answer is "+L[q.a]}</div>${q.x?`<p>${esc(q.x)}</p>`:""}${q.id&&USE_RELAY?`<div class="report" id="reportZone">${q.reported?`<span class="label">Reported · removed from the question bank</span>`:`<button type="button" class="linkbtn" id="reportBtn">Report a problem with this question</button>`}</div>`:""}</div>
@@ -768,6 +882,10 @@ function renderInner(error){
       <div class="field"><span class="label">Questions</span>
         <div class="seg">${[5,10,15].map(n=>`<input type="radio" name="count" id="ct-${n}" value="${n}" ${form.count===n?"checked":""}><label for="ct-${n}">${n}</label>`).join("")}</div>
       </div>
+      <div class="field"><span class="label">Audio questions</span>
+        <div class="seg"><input type="radio" name="audio" id="au-0" value="0" ${form.audio?"":"checked"}><label for="au-0">Off</label><input type="radio" name="audio" id="au-1" value="1" ${form.audio?"checked":""}><label for="au-1">On</label></div>
+        <p class="hint" id="audioHint" aria-live="polite"></p>
+      </div>
       <div style="display:flex;gap:10px;flex-wrap:wrap">
         <button class="btn primary" type="submit" id="go">Start round</button>
         <button class="btn" type="button" id="challengeBtn">Challenge someone</button>
@@ -775,10 +893,12 @@ function renderInner(error){
       ${error?`<p class="err" role="alert">${esc(error)}</p><button class="btn" type="button" id="builtIn" style="margin-top:10px">Play built-in science round</button>`:""}
     </form>${matchListHTML()}</section>`;
   const f=$("setup");
-  ["input","keyup","change","blur"].forEach(ev=>$("subject").addEventListener(ev,e=>form.subject=e.target.value));
-  f.querySelectorAll("[data-idea]").forEach(b=>b.onclick=()=>{form.subject=b.dataset.idea;$("subject").value=form.subject});
+  ["input","keyup","change","blur"].forEach(ev=>$("subject").addEventListener(ev,e=>{form.subject=e.target.value;audioHint()}));
+  f.querySelectorAll("[data-idea]").forEach(b=>b.onclick=()=>{form.subject=b.dataset.idea;$("subject").value=form.subject;audioHint()});
   f.querySelectorAll("input[name=level]").forEach(r=>r.onchange=()=>form.level=r.value);
-  f.querySelectorAll("input[name=count]").forEach(r=>r.onchange=()=>form.count=+r.value);
+  f.querySelectorAll("input[name=count]").forEach(r=>r.onchange=()=>{form.count=+r.value;audioHint()});
+  f.querySelectorAll("input[name=audio]").forEach(r=>r.onchange=()=>{setAudioPref(r.value==="1");audioHint()});
+  audioHint();
   f.onsubmit=e=>{e.preventDefault();startRound()};
   const bi=$("builtIn"); if(bi)bi.onclick=startBuiltIn;
   $("challengeBtn").onclick=()=>startRound("challenge");
@@ -820,7 +940,7 @@ function recordRevealed(m){
 function createMatch(subject,level,qs){
   const id=Math.random().toString(36).slice(2,10);
   matches[id]={id,subject,level,me:0,at:new Date().toISOString(),
-    qs:qs.map(q=>({q:q.q,c:q.c,a:q.a,x:q.x||"",sym:q.sym||"",cat:q.cat||""})),
+    qs:qs.map(q=>({q:q.q,c:q.c,a:q.a,x:q.x||"",sym:q.sym||"",cat:q.cat||"",...(q.au?{au:q.au}:{})})),
     A:[qs.map(()=>null),qs.map(()=>null)],rec:[]};
   saveMatches();openMatch(id);
 }
@@ -831,7 +951,7 @@ function b64u(bytes){let s="";for(let i=0;i<bytes.length;i+=0x8000)s+=String.fro
 function unb64u(t){const s=atob(t.replace(/-/g,"+").replace(/_/g,"/"));const b=new Uint8Array(s.length);for(let i=0;i<s.length;i++)b[i]=s.charCodeAt(i);return b}
 async function packMatch(m){
   const d={v:1,id:m.id,s:m.subject,l:m.level,f:m.me,
-    q:m.qs.map(q=>[q.q,...q.c,q.a,q.x,q.sym,q.cat]),
+    q:m.qs.map(q=>[q.q,...q.c,q.a,q.x,q.sym,q.cat,...(q.au?[q.au]:[])]),
     A:m.A.map(a=>a.map(x=>x==null?"-":String(x)).join(""))};
   const raw=new TextEncoder().encode(JSON.stringify(d));
   if(window.CompressionStream){
@@ -844,7 +964,7 @@ async function unpackMatch(t){
   if(t[0]==="z")bytes=new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer());
   const d=JSON.parse(new TextDecoder().decode(bytes));
   if(!d||d.v!==1||!d.id||!Array.isArray(d.q)||!LEVELS[d.l])throw new Error("bad link");
-  const qs=d.q.map(r=>({q:String(r[0]),c:r.slice(1,5).map(String),a:Number(r[5]),x:String(r[6]||""),sym:String(r[7]||""),cat:String(r[8]||"")}));
+  const qs=d.q.map(r=>({q:String(r[0]),c:r.slice(1,5).map(String),a:Number(r[5]),x:String(r[6]||""),sym:String(r[7]||""),cat:String(r[8]||""),...(r[9]&&CLIP_BY_ID[r[9]]?{au:String(r[9])}:{})}));
   if(!qs.every(valid))throw new Error("bad question");
   const A=[0,1].map(p=>qs.map((_,i)=>{const ch=(d.A[p]||"")[i];return ch>="0"&&ch<="3"?+ch:null}));
   return {id:String(d.id).slice(0,16),subject:String(d.s).slice(0,80),level:d.l,from:d.f===1?1:0,qs,A};
@@ -915,7 +1035,7 @@ function renderMatch(st){
         <div class="tile" aria-hidden="true"><span class="n"><span>${i+1}</span><span>${lv.pts}</span></span><span class="sym">${esc(q.sym||m.subject.slice(0,2))}</span><span class="nm">${esc(q.cat||m.subject)}</span></div>
         <div class="qbody">${head.replace("Challenge ·","Challenge · "+(i+1)+" of "+n+" ·")}
           ${theirs!=null&&mine==null?`<div class="label" style="color:var(--accent);margin-bottom:6px">Your opponent has answered this one</div>`:""}
-          <p class="qtext">${esc(q.q)}</p>
+          <p class="qtext">${esc(q.q)}</p>${audioHTML(q,both)}
           <div class="choices">${q.c.map((c,k)=>{let cls="choice";if(mine!=null){cls+=both?(k===q.a?" right":k===mine?" wrong":" dim"):(k===mine?" picked":" dim")}
             return `<button type="button" class="${cls}" data-k="${k}" ${mine!=null?"disabled":""}><span class="k">${L[k]}</span><span>${esc(c)}</span></button>`}).join("")}</div>
           ${reveal}
@@ -971,7 +1091,7 @@ if(!state.totals){state=blank()}
 /* Always open on a clean setup screen: no subject pre-chosen and no old round resumed.
    Answers are saved one record at a time, so dropping the unfinished round loses no score. */
 if(state.round){log("discarding saved round on startup");state.round=null;saveLocal()}
-form={subject:"",level:"medium",count:10};
+form={subject:"",level:"medium",count:10,audio:audioPref};
 rebuild();
 view="setup";
 const fromLink=/^#c=/.test(location.hash);

@@ -4,6 +4,7 @@ import SwiftUI
 struct FlameTestTriviaApp: App {
     @StateObject private var store: ScoreStore
     @StateObject private var game: Game
+    @StateObject private var clipPlayer = ClipPlayer()
 
     init() {
         let store = ScoreStore()
@@ -16,6 +17,7 @@ struct FlameTestTriviaApp: App {
             ContentView()
                 .environmentObject(store)
                 .environmentObject(game)
+                .environmentObject(clipPlayer)
         }
     }
 }
