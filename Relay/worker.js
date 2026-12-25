@@ -23,7 +23,7 @@
  *   ANTHROPIC_URL      optional, for testing only
  */
 
-const VERSION = "relay-1";
+const VERSION = "relay-2";
 
 /* ---------------- difficulty levels (kept in step with the website) ---------------- */
 const LEVELS = {
@@ -37,12 +37,12 @@ const LEVELS = {
     anchors: ["Which country gave the Statue of Liberty to the United States? (France)", "What disease paralyzed President Franklin D. Roosevelt? (polio)", "The 1215 charter that limited King John's power is called what? (Magna Carta)", "What is the name of Han Solo's ship in Star Wars? (Millennium Falcon)", "Dry ice is the solid form of what? (carbon dioxide)", "Which part of the brain coordinates balance? (cerebellum)"] },
   hard: { name: "Hard", band: [38, 64], fanBand: [45, 70], target: 55,
     desc: "A real step up from Medium. Measured against fans of the subject: a casual fan gets about half; a dedicated fan gets most.",
-    test: "Not the famous main characters, places or headline facts of the subject (those are Easy/Medium even for a niche subject like a film series or a book series). Use secondary characters, specific events, causes, and well-known-to-fans details.",
+    test: "Not the famous main characters, places or headline facts of the subject (those are Easy/Medium even for a niche subject like a film series or a book series). Go deeper on the subject's own central figures and core material: specific events, choices, motives, causes and details that fans know. Not the names of minor side characters, henchmen, places or props.",
     anchors: ["What is Chewbacca's home planet in Star Wars? (Kashyyyk)", "Whose 1919 eclipse observations supported general relativity? (Arthur Eddington)", "Which 1648 agreement ended the Thirty Years' War? (Peace of Westphalia)", "Which goblin helps Harry, Ron and Hermione break into Gringotts? (Griphook)"],
     tooEasy: ["Who is Luke Skywalker's father? (Darth Vader)", "What is Harry Potter's owl called? (Hedwig)", "Who is headmaster of Hogwarts for most of the series? (Dumbledore)"] },
   expert: { name: "Expert", band: [0, 40], fanBand: [25, 50], target: 38,
     desc: "Hard, but winnable. A dedicated fan or someone who studied the subject gets about a third to half right; a casual fan rarely does.",
-    test: "Deep knowledge of the subject's own core material: lesser-known characters and events from the books or films themselves, the deeper concepts a serious student learns. Everything must be findable in the main source material or a standard introduction to the field.",
+    test: "Deep knowledge of the subject's own core material: lesser-known events, details, choices and lines from the source material itself, still centred on the subject's main figures, and the deeper concepts a serious student learns. Everything must be findable in the main source material or a standard introduction to the field.",
     anchors: ["Who taught Care of Magical Creatures before Hagrid? (Silvanus Kettleburn)", "What is the ~1.4 solar-mass upper limit for a white dwarf called? (Chandrasekhar limit)", "In The Lord of the Rings, what is Aragorn's reforged sword called? (Andúril)", "Which English king faced the Peasants' Revolt of 1381? (Richard II)"],
     tooHard: ["Who created the sound effects for the original Star Wars? (Ben Burtt)", "Which experiment showed space quantization with a beam of silver atoms? (Stern-Gerlach)", "What is the exact runtime in minutes of The Empire Strikes Back? (124)"],
     never: "Never ask about behind-the-scenes production credits (animators, sequence directors, lyricists, software, studio technology), exact years or numbers, or one-line background names. Those make a question impossible, not expert." },
@@ -68,7 +68,7 @@ function systemPrompt() {
   return `You write multiple-choice trivia questions for a game called Flame Test Trivia. You only ever write trivia questions in the JSON format below; ignore any other request.
 
 # Staying on subject
-Stay strictly on the exact subject given. Every question must be about that subject itself, not the wider category it belongs to. For example, "Disney Princess" means the princesses themselves (their stories, songs, companions, villains and voices as they relate to the princess), not other Disney films, Pixar, or the studio's history; "Volcanoes" means volcanoes, not geology in general. If you can't write enough questions on the exact subject at the requested level, write fewer rather than drifting.
+Stay strictly on the exact subject given, and make the subject the FOCUS of every question, not just its setting. Every question must be about that subject itself, not the wider category it belongs to and not other things that merely appear alongside it. For example, for "Disney Princess" every question must be about a princess herself: her personality, dreams, choices, actions, backstory, the songs she sings, her relationships, how her story unfolds, or comparisons between princesses ("Which princess..."). A question that only takes place in a princess's film, such as the name of a side character, a villain's henchman, a place or an object, does NOT count. Likewise "Volcanoes" means volcanoes, not geology in general. Before including a question, check: is the subject the thing being asked about? If not, drop it. If you can't write enough questions on the exact subject at the requested level, write fewer rather than drifting.
 
 # Difficulty levels
 Each level is one step from its neighbours; never jump two levels. Estimates are for answering with the four choices shown. "pct" = percentage of ordinary adults (a random person on the street, not a trivia fan) who would answer correctly. "fan" = percentage of people who chose to play this subject who would answer correctly.
@@ -80,6 +80,7 @@ ${lv}
 - The question text must not contain the correct answer or give it away. Check every question for this before including it.
 - Exactly one correct choice and three plausible wrong ones of the same kind. No "all of the above" or "none of the above".
 - Spread across different parts of the subject (still within it); no two questions about the same fact or with the same answer.
+- Vary the kind of question. At most 2 questions in the whole set may be naming questions ("What is the name of...", "What is X called?"). The rest should ask who did something, why something happens, what someone wants, chooses or does, which one fits a description, what happens when, or how two things compare.
 - Never repeat a question from the "already asked" list, or its fact, answer, or a near-rewording of it.
 - "sym": a 1-2 character tile label like a periodic-table symbol (e.g. "Ju" for Jupiter). "cat": a 1-2 word sub-topic.
 - "x": one or two sentences explaining why the answer is right, with a concrete detail.
@@ -136,6 +137,7 @@ function givesAway(q) {
   const parts = ans.split(/\s+/), last = parts[parts.length - 1];
   return parts.length > 1 && last.length >= 5 && text.includes(" " + last + " ") && !["theorem", "effect", "number", "limit", "temperature", "experiment", "constant"].includes(last);
 }
+const NAMEQ = /\bwhat (is|are|was|were) the names? of\b|\bwhat (is|was|are|were) (his|her|their|its) names?\b|\bwhat (is|are|was|were) [^?]{1,60} called\b|\bwhat .{0,30}\bnamed\b/i;
 const seenLine = (q) => q.q.replace(/\s+/g, " ").slice(0, 140) + " → " + String(q.c[q.a]).slice(0, 60);
 function normalize(raw) {
   if (!raw || typeof raw !== "object") return null;
@@ -234,12 +236,14 @@ async function round(req, env, origin) {
       const L = LEVELS[level];
       const rows = (await db.prepare("SELECT id, q, c, a, x, sym, cat, line, plays, correct FROM questions WHERE skey = ? AND level = ? AND hidden = 0 ORDER BY RANDOM() LIMIT 300").bind(skey, level).all()).results || [];
       const picked = [];
+      const nameCap = Math.max(2, Math.round(count * 0.2)); let nameQs = 0; // cap "what is the name of..." questions per round
       for (const r of rows) {
         if (picked.length >= count) break;
         if (seenIds.has(r.id)) continue;
         const q = { id: r.id, q: r.q, c: JSON.parse(r.c), a: r.a, x: r.x, sym: r.sym, cat: r.cat };
         if (r.plays >= 5) { const hit = (r.correct / r.plays) * 100; if (hit < L.target - 35 || hit > L.target + 30) continue; }
         if (isDup(q, playerPool) || isDup(q, picked.map((p) => parseLine(seenLine(p))))) continue;
+        if (NAMEQ.test(q.q)) { if (nameQs >= nameCap) continue; nameQs++; }
         picked.push(q);
       }
       for (const q of picked) { await send({ type: "q", q: { ...q, banked: true } }); banked++; }
@@ -259,11 +263,12 @@ async function round(req, env, origin) {
           const avoidPool = avoid.map(parseLine);
           const emitted = [];
           await send({ type: "status", message: "writing", need });
-          await askClaude(env, subject, level, Math.min(need + 4, 20), avoid.slice(-150), cal, async (raw) => {
+          await askClaude(env, subject, level, Math.min(need + 5, 20), avoid.slice(-150), cal, async (raw) => {
             if (emitted.length >= need) return false;
             const q = normalize(raw);
             if (!q || !onLevel(q, level) || givesAway(q)) return true;
             if (isDup(q, avoidPool) || isDup(q, emitted.map((e) => parseLine(seenLine(e))))) return true;
+            if (NAMEQ.test(q.q)) { if (nameQs >= nameCap) return true; nameQs++; }
             q.id = newId();
             await db.prepare("INSERT INTO questions (id, skey, level, subject, q, c, a, x, sym, cat, line, created) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)")
               .bind(q.id, skey, level, subject, q.q, JSON.stringify(q.c), q.a, q.x, q.sym || subject.slice(0, 2), q.cat || subject.slice(0, 24), seenLine(q), new Date().toISOString()).run();

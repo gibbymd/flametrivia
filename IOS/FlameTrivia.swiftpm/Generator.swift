@@ -37,7 +37,7 @@ enum Generator {
         var p = """
         Write \(count) multiple-choice trivia questions.
         Subject: \(subject)
-        Stay strictly on this exact subject. Every question must be about "\(subject)" itself, not the wider category it belongs to. For example, "Disney Princess" means the princesses themselves (their stories, songs, companions, villains and voices as they relate to the princess), not other Disney films, Pixar, or the studio's history; "Volcanoes" means volcanoes, not geology in general. If you can't write enough questions on the exact subject at this level, write fewer rather than drifting.
+        Stay strictly on this exact subject, and make the subject the FOCUS of every question, not just its setting. Every question must be about "\(subject)" itself, not the wider category it belongs to and not other things that merely appear alongside it. For example, for "Disney Princess" every question must be about a princess herself: her personality, dreams, choices, actions, backstory, the songs she sings, her relationships, how her story unfolds, or comparisons between princesses ("Which princess..."). A question that only takes place in a princess's film, such as the name of a side character, a villain's henchman, a place or an object, does NOT count. Likewise "Volcanoes" means volcanoes, not geology in general. Before including a question, check: is the subject the thing being asked about? If not, drop it. If you can't write enough questions on the exact subject at this level, write fewer rather than drifting.
         Difficulty: \(level.name). \(level.describe)
         Level test: \(level.test)
         Examples at exactly this level, from unrelated subjects (they show difficulty only; do not take topics from them):
@@ -75,6 +75,7 @@ enum Generator {
         - The question text must not contain the correct answer or give it away. Check every question for this before including it.
         - Exactly one correct choice and three plausible wrong ones of the same kind. No "all of the above" or "none of the above".
         - Spread across different parts of the subject (still within "\(subject)"); no two questions about the same fact or with the same answer.
+        - Vary the kind of question. At most 2 questions in the whole set may be naming questions ("What is the name of...", "What is X called?"). The rest should ask who did something, why something happens, what someone wants, chooses or does, which one fits a description, what happens when, or how two things compare.
         - "sym": a 1-2 character tile label like a periodic-table symbol (e.g. "Ju" for Jupiter). "cat": a 1-2 word sub-topic.
         - "x": one or two sentences explaining why the answer is right, with a concrete detail.
         Return ONLY a JSON array, no prose, no code fences, in this shape:

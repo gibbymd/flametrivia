@@ -197,7 +197,7 @@ h1 span{color:var(--accent)}
   </section>
 
   <div class="foot">
-    <span class="saved"><span id="saved">Saved in this browser</span> · web v16</span>
+    <span class="saved"><span id="saved">Saved in this browser</span> · web v17</span>
     <div id="resetZone"></div>
   </div>
 </div>
@@ -220,12 +220,12 @@ const LEVELS={
     anchors:["Which country gave the Statue of Liberty to the United States? (France)","What disease paralyzed President Franklin D. Roosevelt? (polio)","The 1215 charter that limited King John's power is called what? (Magna Carta)","What is the name of Han Solo's ship in Star Wars? (Millennium Falcon)","Dry ice is the solid form of what? (carbon dioxide)","Which part of the brain coordinates balance? (cerebellum)"]},
   hard:{name:"Hard",pts:3,band:[38,64],fanBand:[45,70],target:55,
     desc:"A real step up from Medium. Measured against fans of the subject: a casual fan gets about half; a dedicated fan gets most.",
-    test:"Not the famous main characters, places or headline facts of the subject (those are Easy/Medium even for a niche subject like a film series or a book series). Use secondary characters, specific events, causes, and well-known-to-fans details.",
+    test:"Not the famous main characters, places or headline facts of the subject (those are Easy/Medium even for a niche subject like a film series or a book series). Go deeper on the subject's own central figures and core material: specific events, choices, motives, causes and details that fans know. Not the names of minor side characters, henchmen, places or props.",
     anchors:["What is Chewbacca's home planet in Star Wars? (Kashyyyk)","Whose 1919 eclipse observations supported general relativity? (Arthur Eddington)","Which 1648 agreement ended the Thirty Years' War? (Peace of Westphalia)","Which goblin helps Harry, Ron and Hermione break into Gringotts? (Griphook)"],
     tooEasy:["Who is Luke Skywalker's father? (Darth Vader)","What is Harry Potter's owl called? (Hedwig)","Who is headmaster of Hogwarts for most of the series? (Dumbledore)"]},
   expert:{name:"Expert",pts:5,band:[0,40],fanBand:[25,50],target:38,
     desc:"Hard, but winnable. A dedicated fan or someone who studied the subject gets about a third to half right; a casual fan rarely does.",
-    test:"Deep knowledge of the subject's own core material: lesser-known characters and events from the books or films themselves, the deeper concepts a serious student learns. Everything must be findable in the main source material or a standard introduction to the field.",
+    test:"Deep knowledge of the subject's own core material: lesser-known events, details, choices and lines from the source material itself, still centred on the subject's main figures, and the deeper concepts a serious student learns. Everything must be findable in the main source material or a standard introduction to the field.",
     anchors:["Who taught Care of Magical Creatures before Hagrid? (Silvanus Kettleburn)","What is the ~1.4 solar-mass upper limit for a white dwarf called? (Chandrasekhar limit)","In The Lord of the Rings, what is Aragorn's reforged sword called? (Andúril)","Which English king faced the Peasants' Revolt of 1381? (Richard II)"],
     tooHard:["Who created the sound effects for the original Star Wars? (Ben Burtt)","Which experiment showed space quantization with a beam of silver atoms? (Stern-Gerlach)","What is the exact runtime in minutes of The Empire Strikes Back? (124)"],
     never:"Never ask about behind-the-scenes production credits (animators, sequence directors, lyricists, software, studio technology), exact years or numbers, or one-line background names. Those make a question impossible, not expert."}
@@ -438,7 +438,7 @@ function buildPrompt(subject,level,count){
   const L=LEVELS[level], seen=seenFor(subject).slice(-150);
   return `Write ${count} multiple-choice trivia questions.
 Subject: ${subject}
-Stay strictly on this exact subject. Every question must be about "${subject}" itself, not the wider category it belongs to. For example, "Disney Princess" means the princesses themselves (their stories, songs, companions, villains and voices as they relate to the princess), not other Disney films, Pixar, or the studio's history; "Volcanoes" means volcanoes, not geology in general. If you can't write enough questions on the exact subject at this level, write fewer rather than drifting.
+Stay strictly on this exact subject, and make the subject the FOCUS of every question, not just its setting. Every question must be about "${subject}" itself, not the wider category it belongs to and not other things that merely appear alongside it. For example, for "Disney Princess" every question must be about a princess herself: her personality, dreams, choices, actions, backstory, the songs she sings, her relationships, how her story unfolds, or comparisons between princesses ("Which princess..."). A question that only takes place in a princess's film, such as the name of a side character, a villain's henchman, a place or an object, does NOT count. Likewise "Volcanoes" means volcanoes, not geology in general. Before including a question, check: is the subject the thing being asked about? If not, drop it. If you can't write enough questions on the exact subject at this level, write fewer rather than drifting.
 Difficulty: ${L.name}. ${L.desc}
 Level test: ${L.test}
 Examples at exactly this level, from unrelated subjects (they show difficulty only; do not take topics from them):
@@ -451,6 +451,7 @@ ${seen.map(x=>"- "+x).join("\n")}
 - The question text must not contain the correct answer or give it away. Check every question for this before including it.
 - Exactly one correct choice and three plausible wrong ones of the same kind. No "all of the above" or "none of the above".
 - Spread across different parts of the subject (still within "${subject}"); no two questions about the same fact or with the same answer.
+- Vary the kind of question. At most 2 questions in the whole set may be naming questions ("What is the name of...", "What is X called?"). The rest should ask who did something, why something happens, what someone wants, chooses or does, which one fits a description, what happens when, or how two things compare.
 - "sym": a 1-2 character tile label like a periodic-table symbol (e.g. "Ju" for Jupiter). "cat": a 1-2 word sub-topic.
 - "x": one or two sentences explaining why the answer is right, with a concrete detail.
 Return ONLY a JSON array, no prose, no code fences, in this shape:
@@ -480,6 +481,7 @@ function givesAway(q){
   const parts=ans.split(/\s+/); const last=parts[parts.length-1];
   return parts.length>1&&last.length>=5&&text.includes(" "+last+" ")&&!["theorem","effect","number","limit","temperature","experiment","constant"].includes(last);
 }
+const NAMEQ=/\bwhat (is|are|was|were) the names? of\b|\bwhat (is|was|are|were) (his|her|their|its) names?\b|\bwhat (is|are|was|were) [^?]{1,60} called\b|\bwhat .{0,30}\bnamed\b/i;
 function seenLine(q){return q.q.replace(/\s+/g," ").slice(0,140)+" → "+String(q.c[q.a]).slice(0,60)}
 /* Streams questions into the round as each one finishes. Resolves when Claude is done
    (or when the closing bracket arrives, whichever is first). */
@@ -497,7 +499,7 @@ function generate(sample,subject,level,count,onQuestion){
     };
     const opts={modelTier:"default",cache:false,signal:abortCtl.signal,
       onText:({text})=>{if(!gotText)log("first text");gotText=true;try{ingest(text)}catch(e){log("INGEST ERROR "+e.message);throw e}}};
-    sample(buildPrompt(subject,level,Math.min(count+5,20)),opts)
+    sample(buildPrompt(subject,level,Math.min(count+6,20)),opts)
       .then(r=>{if(r&&r.text)ingest(r.text);finish()})
       .catch(e=>{if(e&&e.text)ingest(e.text);if(!settled){settled=true;reject(e)}});
   });
@@ -563,6 +565,8 @@ async function startRound(mode){
   let round=null; const pack=[];
   log("startRound "+subject+" "+level+" "+count+(challenge?" challenge":""));
   const band=LEVELS[level].band, prior=seenFor(subject); let dupSkips=0;
+  // cap "what is the name of..." questions so a round isn't just a naming quiz
+  const nameCap=Math.max(2,Math.round(count*0.2)); let nameQs=0;
   const onQuestion=q=>{
     const fb=LEVELS[level].fanBand;
     if(fb&&Number.isFinite(q.fan)){ if(q.fan<fb[0]-5||q.fan>fb[1]+5){log("skip off-level fan="+q.fan);return} }
@@ -570,6 +574,7 @@ async function startRound(mode){
     if(givesAway(q)){log("skip answer in question: "+q.q.slice(0,50));return}
     const pool=prior.concat(round?round.questions.map(seenLine):[]);
     if(isDup(q,pool)){dupSkips++;log("skip duplicate: "+q.q.slice(0,50));return}
+    if(NAMEQ.test(q.q)){ if(nameQs>=nameCap){log("skip extra naming question: "+q.q.slice(0,50));return} nameQs++ }
     if(challenge){ if(pack.length<count&&!isDup(q,pack.map(seenLine))){pack.push(q);setProgress(`${pack.length} of ${count} ready`)} return }
     log("question "+(round?round.questions.length+1:1));
     if(!round){

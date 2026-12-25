@@ -45,7 +45,7 @@ final class Game: ObservableObject {
 
         let level = self.level, count = self.count
         let prior = store.seen(for: subject)
-        let prompt = Generator.prompt(subject: subject, level: level, count: min(count + 5, 20),
+        let prompt = Generator.prompt(subject: subject, level: level, count: min(count + 6, 20),
                                       seen: prior, calibration: store.calibration(subject: subject, level: level))
         let model = store.file.model
 
@@ -53,6 +53,8 @@ final class Game: ObservableObject {
             guard let self else { return }
             var seenObjects = 0
             var dupSkips = 0
+            var nameQs = 0
+            let nameCap = max(2, Int((Double(count) * 0.2).rounded()))
             var built: Round?
             do {
                 for try await text in Generator.stream(apiKey: key, model: model, prompt: prompt) {
@@ -73,6 +75,10 @@ final class Game: ObservableObject {
                         if Repeats.givesAway(q) { continue }
                         let pool = prior + (built?.questions.map(\.seenLine) ?? [])
                         if Repeats.isDuplicate(q, of: pool) { dupSkips += 1; continue }
+                        if Repeats.isNamingQuestion(q) {
+                            if nameQs >= nameCap { continue }
+                            nameQs += 1
+                        }
 
                         if built == nil {
                             built = Round(subject: subject, level: level, questions: [q], expected: count)

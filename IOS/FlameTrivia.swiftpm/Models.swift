@@ -69,9 +69,9 @@ enum Level: String, CaseIterable, Codable, Identifiable {
         case .medium:
             return "Most adults have HEARD of the answer and would recognize it among the four choices, even if they couldn't recall it unprompted. If the answer is a name or term most adults have never heard (e.g. Peace of Westphalia, Zheng He, Justinian), it is NOT Medium. No exact years or numbers as the answer."
         case .hard:
-            return "Not the famous main characters, places or headline facts of the subject (those are Easy/Medium even for a niche subject like a film series or a book series). Use secondary characters, specific events, causes, and well-known-to-fans details."
+            return "Not the famous main characters, places or headline facts of the subject (those are Easy/Medium even for a niche subject like a film series or a book series). Go deeper on the subject's own central figures and core material: specific events, choices, motives, causes and details that fans know. Not the names of minor side characters, henchmen, places or props."
         case .expert:
-            return "Deep knowledge of the subject's own core material: lesser-known characters and events from the books or films themselves, the deeper concepts a serious student learns. Everything must be findable in the main source material or a standard introduction to the field."
+            return "Deep knowledge of the subject's own core material: lesser-known events, details, choices and lines from the source material itself, still centred on the subject's main figures, and the deeper concepts a serious student learns. Everything must be findable in the main source material or a standard introduction to the field."
         }
     }
 
@@ -244,6 +244,12 @@ enum Repeats {
             .filter { !filler.contains($0) }
             .map(singular)
         return words.isEmpty ? subject.lowercased() : words.joined(separator: " ")
+    }
+
+    /// "What is the name of…" style questions; a round allows only a couple of these.
+    static func isNamingQuestion(_ q: Question) -> Bool {
+        let pattern = #"\bwhat (is|are|was|were) the names? of\b|\bwhat (is|was|are|were) (his|her|their|its) names?\b|\bwhat (is|are|was|were) [^?]{1,60} called\b|\bwhat .{0,30}\bnamed\b"#
+        return q.text.range(of: pattern, options: [.regularExpression, .caseInsensitive]) != nil
     }
 
     /// True when the question text already contains its answer.
